@@ -109,8 +109,7 @@ export class CommunityController {
   @ApiNotFoundResponse(postNotFound)
   @ApiUnprocessableEntityResponse(rejectedResponse)
   async comment(@CurrentUser() user: PublicUser, @Param("id") id: string, @Body() body: unknown) {
-    const { post: _, ...comment } = await this.community.addComment(user.id, id, parseBody(commentBodySchema, body));
-    return { data: { comment } };
+    return { data: { comment: await this.community.addComment(user, id, parseBody(commentBodySchema, body)) } };
   }
 
   @Put(":id/like")

@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
 import type { Prisma } from "../generated/prisma/client.js";
 import { type PaginationQuery, requireUuid, STORE_CURRENCY } from "../common/query.js";
+import { NotificationsService } from "../notifications/notifications.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { type AdminListOrdersQuery, canTransition, type OrderStatusValue } from "./order-status.js";
 
@@ -30,22 +31,12 @@ const toOrder = <T extends Summary>({ _count, ...order }: T) => ({ ...order, lin
 const MAX_ORDER_TOTAL_CENTS = 2_000_000_000;
 const NOT_FOUND = "Order not found";
 
-/** Hook for side effects that must commit or roll back with the order (notifications, Wave D). */
-export type OrderEventSink = {
-  orderPlaced(tx: Prisma.TransactionClient, order: { id: string; userId: string; totalCents: number }): Promise<void>;
-  orderStatusChanged(tx: Prisma.TransactionClient, order: { id: string; userId: string; status: OrderStatusValue }): Promise<void>;
-};
-const noEvents: OrderEventSink = { orderPlaced: async () => {}, orderStatusChanged: async () => {} };
-
 @Injectable()
 export class OrdersService {
-  private events: OrderEventSink = noEvents;
-
-  constructor(private readonly prisma: PrismaService) {}
-
-  setEventSink(sink: OrderEventSink) {
-    this.events = sink;
-  }
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   /**
    * Creates an order from the caller's cart in one transaction. `DELETE … RETURNING` claims the cart
@@ -91,7 +82,7 @@ export class OrdersService {
         data: { userId, currency: STORE_CURRENCY, totalCents, items: { create: items } },
         select: detailSelect,
       });
-      await this.events.orderPlaced(tx, { id: order.id, userId, totalCents });
+      await this.notifications.orderPlaced(tx, { id: order.id, userId });
       return toOrder(order);
     });
   }
@@ -136,7 +127,7 @@ export class OrdersService {
       if (count === 0) {
         throw new ConflictException({ code: "STATUS_CHANGED", message: "The order changed meanwhile; reload and retry" });
       }
-      await this.events.orderStatusChanged(tx, { id: current.id, userId: current.user.id, status: to });
+      await this.notifications.orderStatusChanged(tx, { id: current.id, userId: current.user.id, status: to });
     });
     return this.getAny(id);
   }

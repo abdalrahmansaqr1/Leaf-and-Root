@@ -15,21 +15,22 @@ enum UserRole {
 }
 
 model User {
-  id           String    @id @default(uuid()) @db.Uuid
-  email        String    @unique @db.VarChar(254)
-  passwordHash String
-  name         String    @db.VarChar(80)
-  role         UserRole  @default(USER)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-  sessions     Session[]
-  plants       Plant[]
-  blogPosts    BlogPost[]
-  posts        Post[]
-  comments     Comment[]
-  postLikes    PostLike[]
-  cartItems    CartItem[]
-  orders       Order[]
+  id            String         @id @default(uuid()) @db.Uuid
+  email         String         @unique @db.VarChar(254)
+  passwordHash  String
+  name          String         @db.VarChar(80)
+  role          UserRole       @default(USER)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  sessions      Session[]
+  plants        Plant[]
+  blogPosts     BlogPost[]
+  posts         Post[]
+  comments      Comment[]
+  postLikes     PostLike[]
+  cartItems     CartItem[]
+  orders        Order[]
+  notifications Notification[]
 }
 
 /// A plant owned by exactly one user. Field set is a provisional engineering assumption, not a
@@ -77,15 +78,15 @@ model Category {
 /// store currency; there is no inventory, image or variant model yet (pending product decisions).
 /// `isActive = false` hides a product from the public catalogue and from new carts/orders.
 model Product {
-  id          String    @id @default(uuid()) @db.Uuid
-  name        String    @db.VarChar(120)
+  id          String      @id @default(uuid()) @db.Uuid
+  name        String      @db.VarChar(120)
   description String?
   priceCents  Int
-  isActive    Boolean   @default(true)
-  categoryId  String?   @db.Uuid
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  category    Category? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  isActive    Boolean     @default(true)
+  categoryId  String?     @db.Uuid
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  category    Category?   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   cartItems   CartItem[]
   orderItems  OrderItem[]
 
@@ -117,14 +118,15 @@ model BlogPost {
 /// Community post. Readable by any authenticated user; only the author may edit it. No deletion
 /// endpoint yet (retention/moderation policy pending), so every relation is RESTRICT.
 model Post {
-  id        String     @id @default(uuid()) @db.Uuid
-  authorId  String     @db.Uuid
-  content   String
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
-  author    User       @relation(fields: [authorId], references: [id], onDelete: Restrict)
-  comments  Comment[]
-  likes     PostLike[]
+  id            String         @id @default(uuid()) @db.Uuid
+  authorId      String         @db.Uuid
+  content       String
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  author        User           @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  comments      Comment[]
+  likes         PostLike[]
+  notifications Notification[]
 
   @@index([createdAt])
   @@index([authorId])
@@ -184,15 +186,16 @@ enum OrderStatus {
 
 /// An order is historical data: it is never deleted and its lines keep name/price snapshots.
 model Order {
-  id         String      @id @default(uuid()) @db.Uuid
-  userId     String      @db.Uuid
-  status     OrderStatus @default(PLACED)
-  currency   String      @db.Char(3)
-  totalCents Int
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
-  user       User        @relation(fields: [userId], references: [id], onDelete: Restrict)
-  items      OrderItem[]
+  id            String         @id @default(uuid()) @db.Uuid
+  userId        String         @db.Uuid
+  status        OrderStatus    @default(PLACED)
+  currency      String         @db.Char(3)
+  totalCents    Int
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  user          User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items         OrderItem[]
+  notifications Notification[]
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
@@ -212,4 +215,33 @@ model OrderItem {
 
   @@unique([orderId, productId])
   @@index([productId])
+}
+
+/// Only events the system really produces. No reminders or schedules (not approved, PM-7).
+enum NotificationType {
+  ORDER_PLACED
+  ORDER_STATUS_CHANGED
+  POST_COMMENTED
+}
+
+/// In-app notification owned by one user. Created in the same transaction as the event it reports;
+/// `dedupeKey` makes a retried event unable to produce a duplicate. Delivery channels beyond in-app
+/// (email, push) are not implemented.
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @db.Uuid
+  type      NotificationType
+  title     String           @db.VarChar(160)
+  body      String           @db.VarChar(500)
+  orderId   String?          @db.Uuid
+  postId    String?          @db.Uuid
+  dedupeKey String           @unique @db.VarChar(200)
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  order     Order?           @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  post      Post?            @relation(fields: [postId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
 }

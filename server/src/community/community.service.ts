@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma } from "../generated/prisma/client.js";
 import { isPrismaError, type PaginationQuery, requireUuid } from "../common/query.js";
+import { NotificationsService } from "../notifications/notifications.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import type { CommentBody, PostBody } from "./community.schemas.js";
 
@@ -35,7 +36,10 @@ const toPost = ({ _count, likes, ...post }: PostRow) => ({
  */
 @Injectable()
 export class CommunityService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   async listPosts(viewerId: string, { limit, offset }: PaginationQuery) {
     const [rows, total] = await this.prisma.$transaction([
@@ -94,12 +98,22 @@ export class CommunityService {
     return { comments, meta: { total, limit, offset } };
   }
 
-  /** `tx` lets callers (notifications) join the same transaction; defaults to the plain client. */
-  async addComment(authorId: string, postId: string, input: CommentBody, tx: Prisma.TransactionClient = this.prisma) {
+  /** The post author's notification is written in the same transaction as the comment. */
+  async addComment(commenter: { id: string; name: string }, postId: string, input: CommentBody) {
     try {
-      return await tx.comment.create({
-        data: { ...input, authorId, postId: requireUuid(postId, POST_NOT_FOUND) },
-        select: { ...commentSelect, post: { select: { authorId: true } } },
+      return await this.prisma.$transaction(async (tx) => {
+        const { post, ...comment } = await tx.comment.create({
+          data: { ...input, authorId: commenter.id, postId: requireUuid(postId, POST_NOT_FOUND) },
+          select: { ...commentSelect, post: { select: { authorId: true } } },
+        });
+        await this.notifications.postCommented(tx, {
+          commentId: comment.id,
+          postId: comment.postId,
+          postAuthorId: post.authorId,
+          commenterId: commenter.id,
+          commenterName: commenter.name,
+        });
+        return comment;
       });
     } catch (error) {
       if (isPrismaError(error, "P2003")) throw new NotFoundException(POST_NOT_FOUND);

@@ -219,7 +219,30 @@ edits never change them). Admin views add `user: { id, name, email }`. Orders ar
 | `GET /orders/:id` | user | own only; others' / missing / malformed → identical 404 |
 | `GET /admin/orders` | admin | all orders; filters `status`, `userId` |
 | `GET /admin/orders/:id` | admin | with buyer |
-| `PATCH /admin/orders/:id/status` | admin | `{ status }` under the **provisional** table PLACED→PROCESSING\|CANCELLED, PROCESSING→SHIPPED\|CANCELLED, SHIPPED→DELIVERED; otherwise 409 `INVALID_STATUS_TRANSITION`; a concurrent conflicting change → 409 `STATUS_CHANGED` |
+| `PATCH /admin/orders/:id/status` | admin | `{ status }` (also notifies the buyer) under the **provisional** table PLACED→PROCESSING\|CANCELLED, PROCESSING→SHIPPED\|CANCELLED, SHIPPED→DELIVERED; otherwise 409 `INVALID_STATUS_TRANSITION`; a concurrent conflicting change → 409 `STATUS_CHANGED` |
+
+## Notifications (Wave D, in-app only)
+
+Authenticated; a user only ever sees their own notifications (another user's id, a missing id and a
+malformed id all return the same `404`). Notifications are created **only** by real events, in the same
+database transaction as the event (a failed checkout or rejected status change creates none), and a unique
+`dedupeKey` makes a replayed event a no-op. Producers today:
+
+| `type` | Recipient | When |
+|---|---|---|
+| `ORDER_PLACED` | buyer | `POST /orders` succeeds |
+| `ORDER_STATUS_CHANGED` | buyer | an admin status change succeeds (one per reached status) |
+| `POST_COMMENTED` | post author | another user comments (commenting on your own post is silent) |
+
+No watering/care reminders (no approved schedule, PM-7), no email/SMS/push (N-1), no historical backfill.
+
+`Notification`: `{ id, type, title, body, orderId | null, postId | null, readAt | null, createdAt }`.
+
+| Method & path | Notes |
+|---|---|
+| `GET /notifications` | newest first, paginated; `unread=true` filter; `meta.unreadCount` always counts all unread |
+| `PATCH /notifications/:id/read` | idempotent (keeps the first `readAt`) · 200 · 404 |
+| `POST /notifications/read-all` | 200 `{ data: { updated } }`; only the caller's |
 
 ## Compatibility notes for clients
 

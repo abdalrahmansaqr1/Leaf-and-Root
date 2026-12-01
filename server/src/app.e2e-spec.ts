@@ -86,6 +86,9 @@ describe("application foundation", () => {
           "/api/v1/admin/orders",
           "/api/v1/admin/orders/{id}",
           "/api/v1/admin/orders/{id}/status",
+          "/api/v1/notifications",
+          "/api/v1/notifications/{id}/read",
+          "/api/v1/notifications/read-all",
         ].sort(),
       );
       expect(Object.keys(document.paths["/api/v1/users/me"]!).sort()).toEqual(["get", "patch"]);

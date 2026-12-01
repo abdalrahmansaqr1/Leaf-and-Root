@@ -51,6 +51,7 @@ Confirmed by the session brief and/or visible in the frontend UI:
 | P29 | Cart: 1–99 units per line, ≤ 50 distinct products (soft limit under concurrency), totals computed server-side from current prices, deactivated items flagged and excluded | `cart/` | Low |
 | P30 | Checkout takes no client input, snapshots name and unit price per line, totals ≤ 2,000,000,000 minor units, empties the cart in the same transaction; orders are never deleted | `orders/orders.service.ts` | Low |
 | P31 | Order lifecycle PLACED→PROCESSING→SHIPPED→DELIVERED, CANCELLED from PLACED/PROCESSING; admin-only changes; no status implies payment | `orders/order-status.ts` | Low (one constant) |
+| P32 | Notifications are in-app only, created transactionally from order-placed, order-status-changed and post-commented events, deduplicated by key, never fabricated or backfilled; read state per notification | `notifications/` | Low |
 
 ## C. Pending decisions (need product/owner input; **not implemented**)
 
@@ -107,6 +108,9 @@ corresponding Plant operation can be implemented.
 | OR-2 | Payment method/provider and when an order counts as paid | **Not implemented**; nothing is marked paid |
 | OR-3 | Shipping address, delivery method, fees, tracking numbers | **Not implemented** |
 | OR-4 | Stock reservation at checkout | **Not implemented** (C-2) |
+| N-1 | Delivery channels (email, SMS, push/FCM), provider and opt-out preferences | In-app only |
+| N-2 | Plant-care / watering reminder rules and timing | **Not implemented** (PM-7) |
+| N-3 | Notification retention/cleanup | Kept indefinitely; no delete endpoint |
 
 ## D. Unavailable sources
 SRS/PRD, Flutter app spec, AI service spec, IoT/hardware spec, any API design docs, any Figma

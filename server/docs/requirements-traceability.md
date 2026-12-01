@@ -90,3 +90,4 @@ PostgreSQL database) until the work is pushed and CI runs.
 | FR-U23 | Create order | `POST /orders` | `orders.e2e-spec.ts` (snapshots, rollback, concurrent checkout, empty cart, client-total rejection, DB money CHECKs) | **Implemented without payment** (OR-2, OR-3 blocked) |
 | FR-U24 | View and track orders | `GET /orders*` | `orders.e2e-spec.ts` (ownership 404, tracking after admin changes) | **Implemented** |
 | Admin: manage orders, update status | `/admin/orders*` | `orders.e2e-spec.ts`, `order-status.spec.ts` (403, filters, valid/invalid/concurrent transitions) | **Implemented with provisional transitions** (OR-1) |
+| FR-U29/30 | Receive and view notifications | `/notifications*` + producers in `orders/` and `community/` | `notifications.e2e-spec.ts` (real-event creation, rollback = no notification, owner isolation, read/unread, dedupe) | **Implemented for order and comment events**; plant/watering reminders blocked (N-2); push/email blocked (N-1) |
