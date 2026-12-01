@@ -101,6 +101,18 @@ export class AuthService {
     return { user, token, expiresAt };
   }
 
+  /** Like authenticate(), but anonymous is a normal answer: `{ user: null, isAdmin: false }`. */
+  async describeSession(token: string | undefined): Promise<{ user: PublicUser | null; isAdmin: boolean }> {
+    if (!token) return { user: null, isAdmin: false };
+    const session = await this.prisma.session.findFirst({
+      where: { tokenHash: hashSessionToken(token), expiresAt: { gt: new Date() } },
+      select: { user: { select: { ...publicUserSelect, role: true } } },
+    });
+    if (!session) return { user: null, isAdmin: false };
+    const { role, ...user } = session.user;
+    return { user, isAdmin: role === "ADMIN" };
+  }
+
   async getUser(token: string | undefined): Promise<PublicUser> {
     return (await this.authenticate(token)).user;
   }

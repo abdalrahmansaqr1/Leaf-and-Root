@@ -112,6 +112,19 @@ export class AuthController {
     return this.sessionResponse(result, transport, response);
   }
 
+  @Get("session")
+  @ApiOperation({
+    summary: "Who is signed in (never 401)",
+    description:
+      "For web clients restoring state on page load: `user` is null for anonymous visitors, and `isAdmin` " +
+      "tells the UI whether to show admin navigation. The server still re-checks the role on every admin call.",
+  })
+  @ApiCookieAuth(SESSION_COOKIE)
+  @ApiOkResponse({ description: "{ data: { user: User | null, isAdmin: boolean } }" })
+  async session(@Req() request: Request) {
+    return { data: await this.authService.describeSession(extractSessionToken(request, sessionCookieName())) };
+  }
+
   @Get("me")
   @UseGuards(SessionAuthGuard)
   @ApiOperation({ summary: "Return the authenticated user" })
