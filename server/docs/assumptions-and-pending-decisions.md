@@ -57,6 +57,7 @@ Confirmed by the session brief and/or visible in the frontend UI:
 | P30 | Checkout takes no client input, snapshots name and unit price per line, totals ≤ 2,000,000,000 minor units, empties the cart in the same transaction; orders are never deleted | `orders/orders.service.ts` | Low |
 | P31 | Order lifecycle PLACED→PROCESSING→SHIPPED→DELIVERED, CANCELLED from PLACED/PROCESSING; admin-only changes; no status implies payment | `orders/order-status.ts` | Low (one constant) |
 | P32 | Notifications are in-app only, created transactionally from order-placed, order-status-changed and post-commented events, deduplicated by key, never fabricated or backfilled; read state per notification | `notifications/` | Low |
+| P33 | Care tasks are manual and user-entered: provisional type list, user-given `dueAt` (explicit offset, stored UTC), complete-once, completed tasks immutable (the care history), no recurrence/reminders/AI advice | `care/` | Low |
 
 ## C. Pending decisions (need product/owner input; **not implemented**)
 

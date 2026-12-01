@@ -300,7 +300,10 @@ describe("plants API: authentication, create, list, detail", () => {
       const document = (await response.json()) as {
         paths: Record<string, Record<string, { responses?: Record<string, unknown> }>>;
       };
-      const plantPaths = Object.keys(document.paths).filter((path) => path.startsWith("/api/v1/plants"));
+      // Nested care-task routes are covered by the global inventory in app.e2e-spec.ts.
+      const plantPaths = Object.keys(document.paths).filter(
+        (path) => path.startsWith("/api/v1/plants") && !path.includes("/care-tasks"),
+      );
 
       expect(plantPaths.sort()).toEqual(["/api/v1/plants", "/api/v1/plants/{id}"]);
       expect(Object.keys(document.paths["/api/v1/plants"]!).sort()).toEqual(["get", "post"]);

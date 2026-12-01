@@ -99,6 +99,25 @@ and `updatedAt` advances. `200 { data: { plant } }` · `401` · `404` · `422`.
 
 Not available: `DELETE /plants/:id` (hard vs soft deletion, PM-6, is not approved).
 
+## Plant care tasks (provisional, manual only)
+
+Authenticated and owner-only: every query filters through `plant.userId` (and, since plant soft deletion,
+`plant.deletedAt IS NULL`). Another user's plant or task, a missing one and a malformed id all return the same
+`404`; admins have no bypass. **No recurrence, reminders, computed watering intervals or AI advice** (CARE-1, N-2).
+
+`CareTask`: `{ id, plantId, type: WATERING|FERTILIZING|PRUNING|REPOTTING|PEST_CHECK|OTHER, title (1–120), notes | null (≤1000), dueAt | null, completedAt | null, completionNote | null (≤1000), createdAt, updatedAt }`;
+list items add `plant: { id, name }`. `dueAt` must be an ISO-8601 instant **with an offset** (`Z` or `+02:00`) and
+is stored as that UTC instant; the server never applies a timezone of its own. Bodies are strict.
+
+| Method & path | Notes |
+|---|---|
+| `GET /care-tasks` | across all your plants; `status=pending\|completed\|all` (default all), paginated |
+| `POST /plants/:plantId/care-tasks` | `{ title, type? (OTHER), notes?, dueAt? }` · 201 · 404 · 422 |
+| `GET /plants/:plantId/care-tasks` | same `status` filter; pending = soonest due first (undated last); completed = care history, most recent first |
+| `GET /plants/:plantId/care-tasks/:taskId` | 200 · 404 |
+| `PATCH /plants/:plantId/care-tasks/:taskId` | pending tasks only (`null` clears `notes`/`dueAt`) · 409 `TASK_COMPLETED` |
+| `POST /plants/:plantId/care-tasks/:taskId/complete` | `{ note? }` · 200 · second attempt 409 `ALREADY_COMPLETED` (first time and note kept; concurrent attempts complete exactly once) |
+
 ## Administrator access (Wave A)
 
 Admin routes live under `/admin/*` and require **both** a valid session (`401` otherwise) and a user whose

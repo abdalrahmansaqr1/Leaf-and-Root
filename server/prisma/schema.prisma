@@ -48,8 +48,39 @@ model Plant {
   /// Restrict, not Cascade: removing a user must not silently destroy their plants until an
   /// account-deletion and retention policy is approved (D7).
   user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  careTasks CareTask[]
 
   @@index([userId, createdAt])
+}
+
+/// Provisional task categories (engineering assumption, CARE-1). OTHER covers anything else.
+enum CareTaskType {
+  WATERING
+  FERTILIZING
+  PRUNING
+  REPOTTING
+  PEST_CHECK
+  OTHER
+}
+
+/// A manual, user-entered care task for one plant. Ownership comes only through `Plant.userId`.
+/// No recurrence and no computed schedules: `dueAt` is exactly what the user typed (UTC instant).
+/// A completed task is the care-history record and is never edited afterwards.
+model CareTask {
+  id             String       @id @default(uuid()) @db.Uuid
+  plantId        String       @db.Uuid
+  type           CareTaskType @default(OTHER)
+  title          String       @db.VarChar(120)
+  notes          String?
+  dueAt          DateTime?
+  completedAt    DateTime?
+  completionNote String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  plant          Plant        @relation(fields: [plantId], references: [id], onDelete: Restrict)
+
+  @@index([plantId, completedAt])
+  @@index([plantId, dueAt])
 }
 
 model Session {

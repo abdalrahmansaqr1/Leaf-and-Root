@@ -8,6 +8,9 @@ import {
   type UpdatePlantInput,
 } from "./plants.schemas.js";
 
+/** The plants a user may see or act on. Shared with dependent modules (care tasks). */
+export const ownedPlantWhere = (userId: string) => ({ userId });
+
 /** Fields that may leave the API. `userId` is intentionally absent. */
 export const publicPlantSelect = {
   id: true,

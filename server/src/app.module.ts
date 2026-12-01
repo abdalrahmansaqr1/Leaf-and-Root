@@ -6,6 +6,7 @@ import { AuthModule } from "./auth/auth.module.js";
 import { BlogsModule } from "./blogs/blogs.module.js";
 import { CartModule } from "./cart/cart.module.js";
 import { CommunityModule } from "./community/community.module.js";
+import { CareModule } from "./care/care.module.js";
 import { CatalogModule } from "./catalog/catalog.module.js";
 import { authThrottlers } from "./auth/auth-rate-limit.js";
 import { getEnv } from "./config/env.js";
@@ -30,6 +31,7 @@ import { UsersModule } from "./users/users.module.js";
     AuthModule,
     UsersModule,
     PlantsModule,
+    CareModule,
     CatalogModule,
     BlogsModule,
     CommunityModule,
