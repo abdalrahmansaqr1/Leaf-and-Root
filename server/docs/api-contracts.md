@@ -14,10 +14,11 @@ Base path `/api/v1`. The authoritative, machine-readable contract is the OpenAPI
   (default 20) per IP, `AUTH_RATE_LIMIT_ACCOUNT` (default 30) per email. Every other route is limited to
   100 requests/minute per IP (health is exempt). Exceeding a limit returns `429 RATE_LIMITED`.
   Rationale: [02-security-review.md](02-security-review.md#3-authentication-rate-limits).
-- All paths below are relative to `/api/v1`. Implemented: health, auth, profile and plants (below), plus
-  admin users, catalogue, blogs, community, cart, orders and notifications (sections further down). The
-  exact path inventory is asserted against `/api/docs-json` by `app.e2e-spec.ts` (2026-12-01). There is
-  plant deletion is a provisional soft delete; there is no photo, chatbot-answer, AI or IoT functionality.
+- All paths below are relative to `/api/v1`. The API includes account security, reversible plant deletion,
+  manual care tasks and administrative audit logging alongside the existing modules. The API reports
+  AI and IoT availability through `/integrations/status`, with explicit unavailable responses for AI analysis
+  and chatbot requests. The production frontend must forward `/api/*` to the API without adding a second `/api`
+  prefix. Swagger defaults to disabled in production. See [deployment](../../DEPLOYMENT.md).
 
 `User` (public): `{ id, email, name, createdAt, updatedAt }`. `role` and `passwordHash` never appear.
 

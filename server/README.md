@@ -130,7 +130,11 @@ database that is not local or whose name does not end in `_test`
 ([`src/test/test-database.ts`](src/test/test-database.ts)). Your development data is never touched. The
 suite raises `AUTH_RATE_LIMIT_IP/ACCOUNT` to 1000 so it can create many accounts from one address;
 [`src/auth/auth-hardening.e2e-spec.ts`](src/auth/auth-hardening.e2e-spec.ts) tests the real windows with small values.
-CI runs the same commands ([CI details](docs/architecture.md#ci-github-actions)).
+CI runs the same commands ([CI details](docs/architecture.md#ci-github-actions)). Run
+[46584933164](https://github.com/abdalrahmansaqr1/Leaf-and-Root/actions/runs/46584933164) on `c3fb7ab`
+passed 91 unit and 306 PostgreSQL integration tests, both typechecks and both builds. A separate local run
+rebuilt the production image, verified 10 applied migrations on fresh PostgreSQL 17, and passed 37/37 smoke
+checks, including commerce and audit logging with a synthetic admin.
 
 ## Layout
 
@@ -140,9 +144,12 @@ src/
   logging/     pino options + redaction
   common/      error filter, Zod body parsing, OpenAPI helpers
   prisma/      PrismaService (global)
-  auth/        register / login / logout / me, scrypt, session tokens, SessionAuthGuard, rate limits
+  auth/        register, login, logout, session listing and revocation, password change, rate limits
   users/       GET/PATCH /users/me, GET /admin/users (read-only)
-  plants/      POST/GET /plants, GET/PATCH /plants/:id (provisional; no DELETE)
+  plants/      create, list, update, reversible soft delete and restore (provisional)
+  care/        manual plant-care tasks and completion history
+  audit/       append-only administrative audit trail
+  integrations/ availability status and explicit unavailable-service responses
   catalog/     categories + products (public browse, admin CRUD)
   blogs/       public published articles, admin authoring
   community/   posts, comments, provisional likes

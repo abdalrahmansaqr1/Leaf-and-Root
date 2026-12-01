@@ -107,3 +107,7 @@ Evidence for section E (2026-12-01, local only): `pnpm check` exit 0; unit 87/87
 Evidence for the 2026-12-02 completion batch (local): unit 91/91, integration 306/306 on the isolated test
 database and on a fresh database with all 10 migrations, drift check empty, production Docker image smoke test
 37/37. CI run [46580586301](https://github.com/abdalrahmansaqr1/Leaf-and-Root/actions/runs/46580586301) on `0b2fea1` passed (91 unit, 306 integration).
+
+Closure evidence on 2026-12-01 (Cairo): [fork CI](https://github.com/abdalrahmansaqr1/Leaf-and-Root/actions/runs/46584933164)
+at `c3fb7ab` passed 91 unit / 306 integration tests. The local production image passed 37 smoke checks on
+fresh PostgreSQL 17 with 10 applied migrations. Public API and database acceptance checks are pending.

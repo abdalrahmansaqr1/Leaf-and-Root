@@ -132,4 +132,6 @@ N-3), admin promotion policy and audit trail (C-5). Admin actions are not audit-
 - Same-origin rewrite verified locally: host-only `HttpOnly` cookie survives the proxy, logout clears it, and
   cross-site or unlisted origins still get `403`. CORS stays an explicit allowlist (no wildcard added).
 - Container: non-root user, production dependencies only, no `.env*` in the build context.
-- Remaining (not testable here): live HTTPS behaviour, the real proxy hop count, provider free-tier limits.
+- The local production image returned `404` for Swagger and passed the CSRF and session checks in the
+  smoke suite. The live frontend's API health route still returns `404`, so browser cookie handling,
+  logout invalidation, and the trusted proxy chain remain unverified on the public stack.

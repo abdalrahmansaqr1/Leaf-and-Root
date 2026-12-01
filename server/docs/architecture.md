@@ -190,8 +190,10 @@ head `fc09ce8` **passed**. The Waves A–E commits were pushed on 2026-12-01 (he
 [46569118248](https://github.com/abdalrahmansaqr1/Leaf-and-Root/actions/runs/46569118248) **passed**: `check` (87 unit tests, typecheck, web and API builds) and
 `api-integration` (249 tests on a fresh PostgreSQL 17 service database with all 7 migrations). Upstream `main`
 (`yasminekamel219-maker/Leaf-and-Root`) received Waves A–E when its owner merged upstream PR 1 on 2026-12-01
-(merge `6edc3ca`). The 2026-12-02 completion batch (head `0b2fea1`) passed CI run [46580586301](https://github.com/abdalrahmansaqr1/Leaf-and-Root/actions/runs/46580586301)
-(91 unit, 306 integration) and exists only on the fork; no upstream PR is open for it.
+(merge `6edc3ca`). Waves 1–7 passed fork CI at `0b2fea1` and `c3fb7ab` (91 unit, 306 integration),
+and are open for maintainer review in [upstream PR #2](https://github.com/yasminekamel219-maker/Leaf-and-Root/pull/2).
+The integration harness applies all 10 migrations on the PostgreSQL 17 service. Vercel's authorization
+check is independent of both GitHub Actions jobs. See [fork CI](https://github.com/abdalrahmansaqr1/Leaf-and-Root/actions/runs/46584933164).
 
 Historical snapshot (before the merge): run 45321864482 on the then-draft fork PR #3 (head `fa734fc`): 79 unit
 and 114 integration tests passed; foundation-only run 45311513292 (head `799da46`): 30 unit and 51

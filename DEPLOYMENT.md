@@ -1,8 +1,17 @@
 # Deploying Leaf & Root at zero cost
 
-**Status: deployment-ready, not deployed.** Nothing in this repository has been deployed, and no cloud
-account, domain or paid resource was created. Everything below was verified locally (production Docker image,
-fresh-database migrations, a same-origin rewrite proxy and the smoke test) — not against the live providers.
+**Status on 2026-12-01 (Cairo):** [the existing Vercel frontend](https://leaf-and-root-kohl.vercel.app/) serves
+the prototype over HTTPS. Its `/api/v1/health` returns `404`. A public Render API and Neon demo database
+are pending. Locally, the production Docker image booted, all 10 migrations applied to fresh PostgreSQL 17,
+all 37 smoke checks passed, and Swagger returned `404` in production mode. The same-origin rewrite is
+covered by the PostgreSQL integration suite using a local proxy.
+
+**Account setup required:** Sign in to the Render dashboard and connect the public fork using a workspace
+with no payment method. The connected Neon organization is on Launch. Connect a Free Neon organization
+with room for a new dedicated PostgreSQL 17 demo project. For the existing Vercel project, its owner must
+resolve the authorization indicated by the Vercel check on
+[upstream PR #2](https://github.com/yasminekamel219-maker/Leaf-and-Root/pull/2). An authenticated personal
+Hobby scope is available for a separate fork-based frontend after the Render health endpoint is verified.
 
 Hard rule for this project: **$0 per month, no credit card, no paid plan, no usage-based overage.** Stay on
 the free plans below and re-check their current limits on each provider's pricing page before launch
@@ -36,9 +45,9 @@ Free-plan behaviour to expect (verify current terms):
 
 | Provider | Expect |
 |---|---|
-| Vercel Hobby | Free for personal, **non-commercial** projects (fits a graduation project) |
-| Render Free web service | Sleeps after ~15 minutes without traffic; the next request waits for a cold start (often up to about a minute). 512 MB RAM. Monthly free instance hours are limited. Ephemeral filesystem |
-| Neon Free | Small storage quota; compute suspends when idle and resumes on the next query (first query is slower). Short restore history |
+| Vercel Hobby | [Free for personal, non-commercial use](https://vercel.com/docs/plans/hobby). When usage is exhausted, features generally pause until the limit resets. |
+| Render Free web service | [750 free instance hours per month per workspace](https://render.com/docs/free). Sleeps after 15 minutes of inactivity. Without a payment method, bandwidth exhaustion suspends services and build-minute exhaustion pauses builds. |
+| Neon Free | [100 CU-hours/month and 1 GB storage per project](https://neon.com/blog/neon-free-plan-1-gb-per-project). Use Free with no card or paid add-ons. Compute can suspend when idle. |
 | Render Free PostgreSQL | **Do not use** for project data (temporary) |
 | Railway | Not used: its free allowance is a small monthly credit, not unlimited free hosting |
 
@@ -76,7 +85,8 @@ Never commit real values. `.env*` files are git-ignored and excluded from the Do
 
 ## 4. Step by step
 
-1. **Neon** (free, no card): create a project and database. Copy two connection strings: the **pooled** one
+1. **Neon** (free, no card): create a dedicated demo project and database on PostgreSQL 17. Confirm the
+   database is empty before applying migrations. Copy two connection strings: the **pooled** one
    (app) and the **direct** one (migrations). Both must include `sslmode=require`.
 2. **Migrate** from your own computer, against the **direct** URL — this is the only schema step; the app never
    migrates on boot and `prisma migrate dev` must never run against this database:
@@ -91,7 +101,7 @@ Never commit real values. `.env*` files are git-ignored and excluded from the Do
 5. **Vercel** (Hobby): import the same repo, framework **Vite**, root directory = repository root. Before the
    first deploy, copy `vercel.json.example` to `vercel.json`, put your Render host in `destination`, commit it.
 6. Set Render's `CORS_ALLOWED_ORIGINS` to the final Vercel origin and redeploy the API.
-7. **Admin account:** register through the site, then promote it with one SQL statement in the Neon SQL editor
+7. **Synthetic demo admin:** register using the dedicated demo database, then promote that exact account in the Neon SQL editor
    (`UPDATE "User" SET role = 'ADMIN' WHERE email = '<your email>';`). There is no API for this by design.
 8. **Verify** (§6).
 
@@ -121,11 +131,9 @@ reload (session persists), log out; and that `https://<service>.onrender.com/api
 
 ## 7. Measuring `TRUST_PROXY`
 
-The rate limiter must see real client IPs, but only a known number of proxies may be trusted, otherwise
-clients can forge `X-Forwarded-For`. Expected (not verified live): `1` when the browser calls Render directly,
-`2` when requests come through the Vercel rewrite. Verify with two different networks (for example Wi-Fi and a
-phone hotspot): with the right value, repeated failed logins from one network must not block logins from the
-other. Until verified, keep `0` and, for a demonstration, consider raising `AUTH_RATE_LIMIT_IP`.
+Keep `TRUST_PROXY=0` until the actual trusted proxy chain is confirmed for both the Render URL and the Vercel
+rewrite. With `0`, requests can share the same IP rate-limit bucket. After confirming the proxy chain, verify
+IP isolation with two networks, such as Wi-Fi and a phone hotspot, before changing the setting.
 
 ## 8. Common problems
 

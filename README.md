@@ -2,16 +2,16 @@
 
 Leaf & Root is a graduation-project web app for plant care: identify a plant, get care guidance,
 keep routines, and browse a community and a small marketplace. This repository holds the React
-frontend and the first slice of the NestJS backend.
+frontend and the NestJS backend.
 
-> **Honest status (2026-12-02):** the frontend is mostly a static prototype. The backend implements
+> **Status (2026-12-01, Cairo):** the frontend is mostly a static prototype. The backend implements
 > accounts (incl. session management and password change), provisional plant management (incl. reversible
 > soft delete), manual care tasks with history, minimal admin authorization with an append-only audit trail,
 > a catalogue, blogs, community posts/comments/likes, a cart, orders **without payment**, and in-app
 > notifications. **AI analysis, chatbot and IoT monitoring are not available** (the API answers an explicit
 > `503 *_NOT_CONFIGURED`), there are no plant-care reminders, and **no frontend screen uses any API beyond
-> login/sign-up**. The backend is **deployment-ready for a $0 stack (Vercel + Render + Neon) but not deployed**
-> — see [DEPLOYMENT.md](DEPLOYMENT.md).
+> login/sign-up**. The public frontend currently serves the prototype. A live API and database are pending
+> provider setup. See [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## What exists today
 
@@ -20,7 +20,7 @@ frontend and the first slice of the NestJS backend.
 | Frontend (`src/`) | Prototype, mostly static | Home, About, Plant Care & AI (+ identify/health/care/monitoring), Marketplace, Community, Blogs, Help/Privacy/Terms. Content comes from static data in `src/data/siteData.ts`. |
 | Frontend ↔ backend | Login and sign-up only | `src/pages/AuthPages.tsx` calls `POST /api/v1/auth/login` and `/register`. The UI has no logout, profile or session-aware screens. `PlantCareAiPage.tsx` calls `POST /api/photo-submissions`, which **does not exist** on the backend. |
 | Backend (`server/`) | See module status below | NestJS 12, Prisma 7, PostgreSQL 17, REST under `/api/v1`, Swagger at `/api/docs`. |
-| CI | Green on the fork's `development` at `fc09ce8` (run 45323131949; the three earlier fork PRs were merged there on 2026-11-24). Waves A–E pushed on 2026-12-01 (head `2a8056b`): CI run [46569118248](https://github.com/abdalrahmansaqr1/Leaf-and-Root/actions/runs/46569118248) **passed** (87 unit, 249 integration). Completion batch pushed 2026-12-02 (head `0b2fea1`): CI run [46580586301](https://github.com/abdalrahmansaqr1/Leaf-and-Root/actions/runs/46580586301) **passed** (91 unit, 306 integration). Upstream `main` received Waves A–E when the upstream owner merged PR 1 on 2026-12-01 (`6edc3ca`); the completion batch is only on the fork | GitHub Actions: build/typecheck/unit job and a PostgreSQL integration-test job. See [server/docs/architecture.md](server/docs/architecture.md#ci-github-actions). |
+| CI and delivery | Fork validation at `c3fb7ab` [passed](https://github.com/abdalrahmansaqr1/Leaf-and-Root/actions/runs/46584933164) (91 unit, 306 integration). Upstream PR #1 delivered Waves A–E. [Upstream PR #2](https://github.com/yasminekamel219-maker/Leaf-and-Root/pull/2) carries Waves 1–7 for maintainer review. | [Latest fork CI](https://github.com/abdalrahmansaqr1/Leaf-and-Root/actions/workflows/ci.yml?query=branch%3Adevelopment) · [CI details](server/docs/architecture.md#ci-github-actions) |
 
 ### Module status
 
@@ -41,7 +41,7 @@ frontend and the first slice of the NestJS backend.
 | Community: posts, comments, likes | **Implemented, provisional** – authenticated-only; "like" is an assumed interaction; no deletion/moderation |
 | Cart and orders (+ admin order management) | **Implemented without payment/shipping** – provisional status transitions |
 | In-app notifications (order and comment events) | **Implemented**; no email/push, no reminders |
-| Care tasks, watering reminders | Blocked: no approved rules (PM-3, PM-7, N-2) |
+| Care-task recurrence and watering reminders | Pending scheduling and notification rules (PM-3, PM-7, N-2) |
 | Photo submission, AI analysis, chatbot | Blocked: no provider contract (D12, D14, AI-1) |
 | IoT / sensors | Blocked: no device protocol or sample payloads (D14, IOT-1) |
 | Email verification, password reset, OAuth, full RBAC | Pending decisions |
