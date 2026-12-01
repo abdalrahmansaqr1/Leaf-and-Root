@@ -4,12 +4,14 @@ Leaf & Root is a graduation-project web app for plant care: identify a plant, ge
 keep routines, and browse a community and a small marketplace. This repository holds the React
 frontend and the first slice of the NestJS backend.
 
-> **Honest status (2026-12-01):** the frontend is mostly a static prototype. The backend implements
-> accounts, provisional plant management (incl. reversible soft delete) and manual care tasks, minimal admin authorization, a catalogue
-> (categories, products), blogs, community posts/comments/likes, a cart, orders **without payment**, and
-> in-app notifications. **AI analysis, chatbot, IoT monitoring and plant-care reminders have no backend**,
-> and **no frontend screen uses any API beyond login/sign-up**. The newest backend work (Waves A–E) is
-> on fork `development` (head `2a8056b`) and **CI-verified** (run 46569118248); the upstream PR is a draft.
+> **Honest status (2026-12-02):** the frontend is mostly a static prototype. The backend implements
+> accounts (incl. session management and password change), provisional plant management (incl. reversible
+> soft delete), manual care tasks with history, minimal admin authorization with an append-only audit trail,
+> a catalogue, blogs, community posts/comments/likes, a cart, orders **without payment**, and in-app
+> notifications. **AI analysis, chatbot and IoT monitoring are not available** (the API answers an explicit
+> `503 *_NOT_CONFIGURED`), there are no plant-care reminders, and **no frontend screen uses any API beyond
+> login/sign-up**. The backend is **deployment-ready for a $0 stack (Vercel + Render + Neon) but not deployed**
+> — see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## What exists today
 
@@ -30,6 +32,9 @@ frontend and the first slice of the NestJS backend.
 | Plant management: add, list, view, edit | **Implemented, provisional** – fields and limits are engineering assumptions; merged into fork `development`, CI green |
 | Plant deletion | **Provisional** – reversible soft delete + restore; hard deletion/retention still pending ([PM-6](server/docs/assumptions-and-pending-decisions.md)) |
 | Plant care tasks (manual, with completion history) | **Implemented, provisional** – no recurrence, reminders or AI advice |
+| Account security: list/revoke sessions, change password | **Implemented** – no email verification or password reset (no email provider) |
+| Admin audit trail | **Implemented** – append-only (DB trigger), read-only admin route |
+| Deployment (Docker image, Render/Vercel/Neon config, smoke test) | **Deployment-ready, not deployed** |
 | Admin authorization (`/admin/*`, read-only user list) | **Implemented, minimal** – role checked per request; no admin creation/promotion API (pending C-5) |
 | Catalogue: categories, products (public browse + admin CRUD) | **Implemented, provisional** – integer prices, one currency, no stock/images |
 | Blogs (admin authoring, public published articles) | **Implemented, provisional** |

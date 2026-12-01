@@ -114,7 +114,12 @@ pnpm --dir server test:e2e    # integration tests against PostgreSQL (step 2 fir
 pnpm check                    # from the repo root: generate, unit, typecheck (web + API), build (web + API)
 ```
 
-Expected results on 2026-12-01 (local, after Waves A–E): unit **87 passed** (10 files), integration
+Expected results on 2026-12-02 (local, after the completion batch, Waves 1–7): unit **91 passed** (10 files),
+integration **306 passed** (17 files), `pnpm check` exit code 0; the integration suite also passed (306/306) on
+a brand-new database with all 10 migrations, `prisma migrate diff` from it to the schema was empty, the
+production Docker image passed `scripts/smoke.mjs` (37/37), and no relative Markdown link is broken.
+
+Previous snapshot — 2026-12-01 (local, after Waves A–E): unit **87 passed** (10 files), integration
 **249 passed** (11 files), `pnpm check` exit code 0; the integration suite also passed (249/249) against a
 brand-new database with all 7 migrations applied, and `prisma migrate diff` from that database to the
 schema was empty. GitHub Actions run [46569118248](https://github.com/abdalrahmansaqr1/Leaf-and-Root/actions/runs/46569118248) on `2a8056b` passed with the same counts (87 / 249). Historical: `fc09ce8` (CI run 45323131949) and

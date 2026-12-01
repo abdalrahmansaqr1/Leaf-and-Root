@@ -103,3 +103,7 @@ Evidence for section E (2026-12-01, local only): `pnpm check` exit 0; unit 87/87
 | Plant care (manual tasks, care history) | Create/list/view/edit/complete tasks for own plants | `/care-tasks`, `/plants/:plantId/care-tasks*` | `care-tasks.e2e-spec.ts` (two users + admin isolation, validation, complete-once incl. concurrency, history ordering, FK/CHECK) | **Implemented (provisional, P33)**; recurrence and reminders blocked (CARE-1, N-2) |
 | FR-U01–04 (hardening) | Session list/revoke, revoke others, password change | `/auth/sessions*`, `POST /auth/password` | `account-security.e2e-spec.ts` (isolation, expired sessions, no token exposure, cookie clearing, atomic revocation, wrong password), `auth-hardening.e2e-spec.ts` (429 window) | **Implemented** (P35, P36); email verification/reset blocked (D1, D2) |
 | Admin (all, audit) | Accountability for sensitive admin changes | `GET /admin/audit-logs` + transactional recording | `audit.e2e-spec.ts` (admin-only, read-only, rollback = no record, metadata safety, DB append-only trigger) | **Implemented** (P37); role-change auditing pending C-5; community moderation still pending (CM-2) |
+
+Evidence for the 2026-12-02 completion batch (local): unit 91/91, integration 306/306 on the isolated test
+database and on a fresh database with all 10 migrations, drift check empty, production Docker image smoke test
+37/37. CI for this batch is recorded in the handoff after the push.

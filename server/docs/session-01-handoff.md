@@ -6,7 +6,18 @@ details: [architecture](architecture.md), [API contracts](api-contracts.md),
 [security review](02-security-review.md), [decisions](assumptions-and-pending-decisions.md),
 [traceability](requirements-traceability.md), [Plant Management review](04-plant-management-decision-review.md).
 
-## Current state (2026-12-01) — backend expansion, Waves A–E
+## Current state (2026-12-02) — backend completion batch, Waves 1–7
+
+| Item | State |
+|---|---|
+| Branch | Local `development`: commits `38e2d65` (care tasks), `0baf3c7` (plant soft delete), `2512b77` (sessions, password change), `dec3945` (audit trail, per-session throttle), `6802947` + `be784d8` (AI/chatbot/IoT honesty + contracts), `aa51c09` (deployment readiness) and this docs commit, on top of `b5df856`. No new branches or PRs |
+| Implemented | Manual care tasks + history; reversible plant soft delete/restore; session list/revoke, revoke-others, password change; append-only admin audit trail; `/integrations/status` and honest `503` AI/chatbot routes; Docker image, `render.yaml`, `vercel.json.example`, `DEPLOYMENT.md`, smoke script |
+| Provisional | P33–P38 plus earlier P21–P32, C-*, CM-*, OR-*, N-* |
+| Blocked | AI analysis and chatbot answers (AI-1), IoT (IOT-1), reminders/recurrence (CARE-1, N-2), email verification/reset (D1, D2), admin promotion API (C-5), payment/shipping/stock (OR-2…OR-4), purge/retention (PM-6, D7) |
+| Evidence (local) | `pnpm check` exit 0; unit 91/91; e2e 306/306 on the test DB and on a fresh DB (10 migrations); drift check empty; Docker image smoke 37/37 with `NODE_ENV=production`; 0 broken doc links. CI for this batch: recorded after the push |
+| Deployment | **Ready, not deployed**; $0 stack Vercel Hobby + Render Free + Neon Free ([DEPLOYMENT.md](../../DEPLOYMENT.md)) |
+
+## Previous state (2026-12-01) — backend expansion, Waves A–E
 
 | Item | State |
 |---|---|
