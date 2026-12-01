@@ -78,6 +78,7 @@ export const LoginPage: React.FC = () => {
                 <label htmlFor="login-email" className="font-semibold block mb-1 text-forest-950">Email Address</label>
                 <input
                   id="login-email"
+                  autoComplete="username"
                   type="email"
                   required
                   value={email}
@@ -94,6 +95,7 @@ export const LoginPage: React.FC = () => {
                 </label>
                 <input
                   id="login-password"
+                  autoComplete="current-password"
                   type="password"
                   required
                   value={password}
@@ -186,6 +188,7 @@ export const SignupPage: React.FC = () => {
                 <label htmlFor="signup-name" className="font-semibold block mb-1 text-forest-950">Your Full Name</label>
                 <input
                   id="signup-name"
+                  autoComplete="name"
                   type="text"
                   required
                   minLength={2}
@@ -201,6 +204,7 @@ export const SignupPage: React.FC = () => {
                 <label htmlFor="signup-email" className="font-semibold block mb-1 text-forest-950">Email Address</label>
                 <input
                   id="signup-email"
+                  autoComplete="email"
                   type="email"
                   required
                   value={email}
@@ -214,6 +218,7 @@ export const SignupPage: React.FC = () => {
                 <label htmlFor="signup-password" className="font-semibold block mb-1 text-forest-950">Password</label>
                 <input
                   id="signup-password"
+                  autoComplete="new-password"
                   type="password"
                   required
                   minLength={10}

@@ -63,6 +63,42 @@ describe("row-level security on per-user tables", () => {
     expect((await t.prisma.plant.findUniqueOrThrow({ where: { id: bobPlantId } })).name).toBe("Bob's fern");
   });
 
+  it("community: anyone reads, only the author writes (posts, comments, likes)", async () => {
+    const api = apiClient(t);
+    const created = await api("/community/posts", { as: bob, body: { content: "Bob's post" } });
+    const postId = ((await created.json()) as Json).data.post.id as string;
+    await api(`/community/posts/${postId}/comments`, { as: bob, body: { content: "Bob's comment" } });
+
+    expect(await asUser(alice.id, (tx) => tx.post.count({ where: { id: postId } }))).toBe(1);
+    expect((await asUser(alice.id, (tx) => tx.post.updateMany({ where: { id: postId }, data: { content: "Hijacked" } }))).count).toBe(0);
+    expect((await asUser(alice.id, (tx) => tx.comment.updateMany({ where: { postId }, data: { content: "Hijacked" } }))).count).toBe(0);
+    await expect(asUser(alice.id, (tx) => tx.post.create({ data: { content: "as Bob", authorId: bob.id } }))).rejects.toThrow(/row-level security|violates/i);
+    await expect(asUser(alice.id, (tx) => tx.postLike.create({ data: { postId, userId: bob.id } }))).rejects.toThrow(/row-level security|violates/i);
+    expect((await t.prisma.post.findUniqueOrThrow({ where: { id: postId } })).content).toBe("Bob's post");
+  });
+
+  it("users: names are readable, but nobody can change another user's account", async () => {
+    expect(await asUser(alice.id, (tx) => tx.user.count({ where: { id: bob.id } }))).toBe(1);
+    expect((await asUser(alice.id, (tx) => tx.user.updateMany({ where: { id: bob.id }, data: { name: "Hijacked" } }))).count).toBe(0);
+    expect((await asUser(alice.id, (tx) => tx.user.updateMany({ where: { id: alice.id }, data: { name: "Alice Renamed" } }))).count).toBe(1);
+    expect((await t.prisma.user.findUniqueOrThrow({ where: { id: bob.id } })).name).toBe("Bob RLS");
+  });
+
+  it("catalogue and blog: readable, but only admin routes (RLS off) can write; drafts stay hidden", async () => {
+    const product = await t.prisma.product.create({ data: { name: "RLS pot", priceCents: 500 } });
+    const draft = await t.prisma.blogPost.create({
+      data: { slug: `rls-draft-${Date.now()}`, title: "Draft", content: "secret draft", authorId: alice.id },
+    });
+    expect(await asUser(alice.id, (tx) => tx.product.count({ where: { id: product.id } }))).toBe(1);
+    // Product rows stay visible to UPDATE (checkout locks them FOR SHARE), so the change is rejected by WITH CHECK.
+    await expect(asUser(alice.id, (tx) => tx.product.updateMany({ where: { id: product.id }, data: { priceCents: 1 } }))).rejects.toThrow(/row-level security|violates/i);
+    await expect(asUser(alice.id, (tx) => tx.product.create({ data: { name: "Free stuff", priceCents: 1 } }))).rejects.toThrow(/row-level security|violates/i);
+    await expect(asUser(alice.id, (tx) => tx.category.create({ data: { name: `rls-${Date.now()}` } }))).rejects.toThrow(/row-level security|violates/i);
+    expect(await asUser(alice.id, (tx) => tx.blogPost.count({ where: { id: draft.id } }))).toBe(0);
+    expect(await asUser(alice.id, (tx) => tx.auditLog.count())).toBe(0);
+    expect((await t.prisma.product.findUniqueOrThrow({ where: { id: product.id } })).priceCents).toBe(500);
+  });
+
   it("an anonymous request context sees no private rows at all", async () => {
     expect(await asUser("", (tx) => tx.plant.count())).toBe(0);
     expect(await asUser("", (tx) => tx.session.count())).toBe(0);

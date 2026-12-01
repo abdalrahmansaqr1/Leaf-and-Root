@@ -51,7 +51,8 @@ function ProfileForm({ name: currentName }: { name: string }) {
 }
 
 function PasswordForm({ onChanged }: { onChanged: () => void }) {
-  const { refresh } = useSession();
+  const { session, refresh } = useSession();
+  const email = session.status === "authenticated" ? session.user.email : "";
   const ids = { current: useId(), next: useId(), confirm: useId(), hint: useId() };
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -88,6 +89,8 @@ function PasswordForm({ onChanged }: { onChanged: () => void }) {
 
   return (
     <form onSubmit={submit} className="surface-card space-y-4 p-5 sm:p-6" aria-labelledby="password-heading">
+      {/* Lets password managers attach the new password to this account. */}
+      <input type="text" name="username" autoComplete="username" value={email} readOnly hidden />
       <h3 id="password-heading" className="text-base font-semibold text-forest-950">
         Change password
       </h3>
