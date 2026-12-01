@@ -101,3 +101,14 @@ unit and PostgreSQL integration suites ([server README](../README.md#tests)); CI
 Still open (unchanged by this work; no production change made): in-memory rate-limit counters, unset
 `trust proxy` (D11), production HTTPS validation, argon2id decision (D10), retention policies (D7, CM-2,
 N-3), admin promotion policy and audit trail (C-5). Admin actions are not audit-logged yet.
+
+## 6. Account security additions (2026-12-02)
+
+- Session management: list/revoke own sessions and revoke-others; ids only, never tokens or hashes; scoped by
+  user id in the delete query (another user's id → 404). Evidence: `account-security.e2e-spec.ts`.
+- Password change: verifies the current password with the existing scrypt verifier (legacy-parameter hashes
+  still verify), stores a new hash with the current parameters, and revokes every other session in the same
+  transaction. A dedicated per-IP throttle (`passwordChange`, limit `AUTH_RATE_LIMIT_IP` per 15 min) bounds
+  current-password guessing from a stolen session; tested to return 429 after the limit.
+- Not changed: scrypt remains (argon2id decision D10 open; switching would need a dual-verify migration path).
+- Not implemented on purpose: password reset and email verification (no email provider; nothing pretends to send).

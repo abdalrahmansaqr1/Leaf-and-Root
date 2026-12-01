@@ -59,6 +59,8 @@ Confirmed by the session brief and/or visible in the frontend UI:
 | P32 | Notifications are in-app only, created transactionally from order-placed, order-status-changed and post-commented events, deduplicated by key, never fabricated or backfilled; read state per notification | `notifications/` | Low |
 | P33 | Care tasks are manual and user-entered: provisional type list, user-given `dueAt` (explicit offset, stored UTC), complete-once, completed tasks immutable (the care history), no recurrence/reminders/AI advice | `care/` | Low |
 | P34 | Plant delete = owner-only soft delete (`deletedAt`); hidden from all plant and care-task routes; listed via `GET /plants?deleted=true`; restorable; care tasks kept; no purge | `plants/`, migration `plant_soft_delete` | Low (reversible) |
+| P35 | Password change requires the current password, reuses the 10–128 rule, must differ, revokes all other sessions atomically, keeps the caller's session; wrong current password = 403; throttled per IP with `AUTH_RATE_LIMIT_IP` per 15 min | `auth/account-security.controller.ts` | Low |
+| P36 | Session list shows only id/createdAt/expiresAt/current (no device or IP metadata is stored) | `auth.service.ts` | Low (adding device labels needs a migration and a privacy decision) |
 
 ## C. Pending decisions (need product/owner input; **not implemented**)
 

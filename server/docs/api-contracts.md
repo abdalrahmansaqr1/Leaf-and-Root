@@ -56,6 +56,19 @@ Body: `{ "email", "password" }`.
 ### `POST /auth/logout` — idempotent
 Deletes the presented session and clears the cookie. `204` always (also without credentials).
 
+### Sessions and password (authenticated)
+No route returns a token or token hash; another user's session id is indistinguishable from a missing one.
+
+| Method & path | Notes |
+|---|---|
+| `GET /auth/sessions` | your **unexpired** sessions, newest first: `{ id, createdAt, expiresAt, current }` |
+| `DELETE /auth/sessions/:id` | revoke one of your sessions · 204 · 404; revoking the current one also clears the cookie |
+| `POST /auth/sessions/revoke-others` | sign out every other device · 200 `{ data: { revoked } }` |
+| `POST /auth/password` | `{ currentPassword, newPassword (10–128, must differ) }` · 200 `{ data: { revokedSessions } }`: the new scrypt hash and the revocation of **all other sessions** happen in one transaction; this session stays valid · 403 `INVALID_CURRENT_PASSWORD` (nothing changes) · 422 · 429 (own per-IP window, same limit as `AUTH_RATE_LIMIT_IP`) |
+
+Not implemented (need an email provider and policy, D1/D2): email verification, password reset. No endpoint
+pretends to send email.
+
 ### `GET /users/me` — authenticated
 `200 { data: { user } }` · `401`.
 

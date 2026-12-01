@@ -10,6 +10,14 @@ export const AuthAttempt = () => SetMetadata(AUTH_ATTEMPT, true);
 const notAnAuthAttempt = (context: ExecutionContext): boolean =>
   !Reflect.getMetadata(AUTH_ATTEMPT, context.getHandler());
 
+const PASSWORD_CHANGE = "auth:password-change";
+
+/** Marks the password-change route: a per-IP window bounds current-password guessing from a stolen session. */
+export const PasswordChangeAttempt = () => SetMetadata(PASSWORD_CHANGE, true);
+
+const notAPasswordChange = (context: ExecutionContext): boolean =>
+  !Reflect.getMetadata(PASSWORD_CHANGE, context.getHandler());
+
 type TrackedRequest = { ip?: string; body?: { email?: unknown } };
 
 /** Same normalisation as the request schema, so "A@x.com" and "a@x.com " share a bucket. */
@@ -32,6 +40,7 @@ export function authThrottlers(
 ): ThrottlerOptions[] {
   const window = minutes(15);
   return [
+    { name: "passwordChange", ttl: window, limit: env.AUTH_RATE_LIMIT_IP, skipIf: notAPasswordChange },
     { name: "authIp", ttl: window, limit: env.AUTH_RATE_LIMIT_IP, skipIf: notAnAuthAttempt },
     {
       name: "authPair",
