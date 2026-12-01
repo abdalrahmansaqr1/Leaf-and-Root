@@ -13,6 +13,7 @@ import { authThrottlers } from "./auth/auth-rate-limit.js";
 import { getEnv } from "./config/env.js";
 import { HealthController } from "./health.controller.js";
 import { createPinoHttpOptions } from "./logging/logger.config.js";
+import { IntegrationsModule } from "./integrations/integrations.module.js";
 import { NotificationsModule } from "./notifications/notifications.module.js";
 import { OrdersModule } from "./orders/orders.module.js";
 import { PlantsModule } from "./plants/plants.module.js";
@@ -40,6 +41,7 @@ import { UsersModule } from "./users/users.module.js";
     OrdersModule,
     NotificationsModule,
     AuditModule,
+    IntegrationsModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

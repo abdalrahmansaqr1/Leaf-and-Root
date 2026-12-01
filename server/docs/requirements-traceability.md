@@ -93,9 +93,9 @@ PostgreSQL database) until the work is pushed and CI runs.
 | Admin: manage orders, update status | `/admin/orders*` | `orders.e2e-spec.ts`, `order-status.spec.ts` (403, filters, valid/invalid/concurrent transitions) | **Implemented with provisional transitions** (OR-1) |
 | FR-U29/30 | Receive and view notifications | `/notifications*` + producers in `orders/` and `community/` | `notifications.e2e-spec.ts` (real-event creation, rollback = no notification, owner isolation, read/unread, dedupe) | **Implemented for order and comment events**; plant/watering reminders blocked (N-2); push/email blocked (N-1) |
 | FR-U05–08 (delete) | Delete a plant | `DELETE /plants/:id` + restore | `plants-deletion.e2e-spec.ts` | **Provisional soft delete** (P34); irreversible purge blocked (PM-6) |
-| FR-U09–13 | Plant image submission, validation, toxicity/disease assessment, results | — | — | **Blocked**: no AI/photo contract (D12, AI-1) |
+| FR-U09–13 | Plant image submission, validation, toxicity/disease assessment, results | `POST /plant-analyses` (503), `GET /integrations/status` | `integrations.e2e-spec.ts` (503, no fabricated fields) | **Blocked**: no AI provider (AI-1); proposed contract documented |
 | FR-U14–16 | Temperature, humidity, light monitoring | — | — | **Blocked**: no device protocol/payloads (IOT-1); automated water-pump control is **out of scope** per the handoff |
-| FR-U17–19 | Chatbot questions, responses, history | — | — | **Blocked** (AI-1) |
+| FR-U17–19 | Chatbot questions, responses, history | `POST /chatbot/messages` (validates, then 503) | `integrations.e2e-spec.ts` | **Blocked** (AI-1); nothing stored |
 
 Evidence for section E (2026-12-01, local only): `pnpm check` exit 0; unit 87/87 (10 files); integration
 249/249 (11 files) against the isolated `_test` database **and** against a freshly created database with all

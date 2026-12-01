@@ -294,6 +294,19 @@ No watering/care reminders (no approved schedule, PM-7), no email/SMS/push (N-1)
 | `PATCH /notifications/:id/read` | idempotent (keeps the first `readAt`) · 200 · 404 |
 | `POST /notifications/read-all` | 200 `{ data: { updated } }`; only the caller's |
 
+## AI, chatbot and IoT (not available)
+
+No provider or device is connected; see [ai-iot-integration-contracts.md](ai-iot-integration-contracts.md).
+
+| Method & path | Access | Response |
+|---|---|---|
+| `GET /integrations/status` | public | `{ data: { integrations: { plantAnalysis, chatbot, iotSensors } } }`, each `{ available: false, reason }` |
+| `POST /plant-analyses` | user | always `503 PLANT_ANALYSIS_NOT_CONFIGURED`; nothing stored, no prediction |
+| `POST /chatbot/messages` | user | validates `{ message (1–2000), plantId? }` (422 otherwise), then `503 CHATBOT_NOT_CONFIGURED`; nothing stored, no reply |
+
+There is no IoT route. The frontend's `POST /api/photo-submissions` (a moderated photo-gallery upload, not AI
+analysis) still does not exist: it needs a free durable image store and a moderation policy (D12).
+
 ## Compatibility notes for clients
 
 - The web app calls these through the Vite proxy (`/api` → `localhost:3001`), same-origin, so cookies just work.

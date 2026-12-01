@@ -127,8 +127,8 @@ corresponding Plant operation can be implemented.
 
 | # | Decision / missing input | Why nothing was built |
 |---|---|---|
-| AI-1 | AI provider or model service, request/response contract, sync vs async, photo storage and limits, chatbot answer policy and retention | Storing analysis requests or chat messages without a real answering service would only produce empty or fabricated results |
-| IOT-1 | Device protocol, device identity/authentication, sample payloads, units, sampling rate, retention | No device or sample payload exists in the repository; inventing a contract would mislead the hardware team |
+| AI-1 | AI provider or model service, request/response contract, sync vs async, photo storage and limits, chatbot answer policy and retention | Storing analysis requests or chat messages without a real answering service would only produce empty or fabricated results. The API now exposes honest `503 *_NOT_CONFIGURED` routes and a status endpoint; the proposed contract is in [ai-iot-integration-contracts.md](ai-iot-integration-contracts.md) |
+| IOT-1 | Device protocol, device identity/authentication, sample payloads, units, sampling rate, retention | No device or sample payload exists in the repository; a **proposed** contract (per-device secret, device↔plant mapping, payload, units, ranges, retention) is in [ai-iot-integration-contracts.md](ai-iot-integration-contracts.md) for the IoT team to confirm |
 | CARE-1 | Manual care-task types and scheduling rules | Not specified (PM-3, PM-4, N-2) |
 
 ## D. Unavailable sources
