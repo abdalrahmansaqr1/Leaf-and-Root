@@ -28,7 +28,6 @@ import {
   ApiUnprocessableEntityResponse,
 } from "@nestjs/swagger";
 import type { Request } from "express";
-import { getEnv } from "../config/env.js";
 import { parseBody } from "../common/parse-body.js";
 import {
   bearerEnvelopeOpenApiSchema,
@@ -45,7 +44,9 @@ import {
   extractSessionToken,
   SESSION_COOKIE,
   SessionAuthGuard,
+  sessionCookieName,
 } from "./session-auth.guard.js";
+import { clearSessionCookie, setSessionCookie } from "./session-cookie.js";
 
 const transportHeader: ApiHeaderOptions = {
   name: "X-Auth-Transport",
@@ -134,8 +135,8 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: unknown,
   ): Promise<void> {
-    await this.authService.logout(extractSessionToken(request));
-    this.adapterHost.httpAdapter.clearCookie(response, SESSION_COOKIE, { path: "/" });
+    await this.authService.logout(extractSessionToken(request, sessionCookieName()));
+    clearSessionCookie(this.adapterHost.httpAdapter, response);
   }
 
   private sessionResponse(
@@ -146,13 +147,7 @@ export class AuthController {
     if (transport?.toLowerCase() === "bearer") {
       return { data: { user, token, expiresAt } };
     }
-    this.adapterHost.httpAdapter.setCookie(response, SESSION_COOKIE, token, {
-      httpOnly: true,
-      secure: getEnv().NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      expires: expiresAt,
-    });
+    setSessionCookie(this.adapterHost.httpAdapter, response, token, expiresAt);
     return { data: { user } };
   }
 }

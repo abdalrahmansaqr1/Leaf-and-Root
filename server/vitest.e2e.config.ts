@@ -20,6 +20,7 @@ export default defineConfig({
       // auth-rate-limit.e2e-spec.ts overrides these to small values to test both windows.
       AUTH_RATE_LIMIT_IP: "1000",
       AUTH_RATE_LIMIT_ACCOUNT: "1000",
+      WRITE_RATE_LIMIT_PER_MINUTE: "1000",
     },
   },
 });
