@@ -154,6 +154,15 @@ promotes an admin** (C-5/D5). Local admin preparation: [server/README.md](../REA
 Read-only list (`limit`/`offset`, newest first): `{ id, email, name, role, createdAt, updatedAt }`.
 Never includes password hashes or sessions. No role change, suspension or deletion endpoints (C-5, D7).
 
+### `GET /admin/audit-logs` — admin, read-only
+Newest first, paginated; filters `entityType`, `entityId`, `actorId`, `action`. Item:
+`{ id, action, entityType, entityId | null, metadata | null, createdAt, actor: { id, name } }`.
+Recorded in the **same transaction** as the change (a failed or forbidden change leaves no record):
+`category.create|update|delete`, `product.create|update|delete` (metadata: changed fields / deleted name),
+`blog.create` (slug, status), `blog.update` (changed field **names** and status from/to — never the body),
+`order.status_change` (from, to). Append-only: no API edits or deletes records, and a database trigger rejects
+`UPDATE`/`DELETE` on the table. Role changes are not audited because no role-change API exists (C-5).
+
 ## Catalogue: categories and products (Wave A, provisional)
 
 Prices are **integers in minor units** (`priceCents`, 1–10,000,000) of one store currency, returned as

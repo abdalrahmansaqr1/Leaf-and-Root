@@ -170,3 +170,30 @@ describe("password-change window", () => {
     expect(statuses).toEqual([403, 403, 403, 429, 429]);
   });
 });
+
+describe("password-change window per session", () => {
+  let t: TestApp;
+  let restore: () => void;
+
+  beforeAll(async () => {
+    // High IP limit isolates the fixed per-session window (5 per 15 minutes).
+    ({ t, restore } = await startWithLimits({ ip: "1000", account: "1000" }));
+  });
+  afterAll(async () => {
+    await t.close();
+    restore();
+  });
+
+  it("limits guesses from one session even when the client IP limit is not reached", async () => {
+    const user = await registerUser(t.baseUrl, "Session Guess Target");
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 7; attempt += 1) {
+      const response = await jsonRequest(t.baseUrl, "/api/v1/auth/password", {
+        body: { currentPassword: `wrong guess ${attempt}`, newPassword: "irrelevant new passphrase" },
+        headers: { cookie: user.cookie },
+      });
+      statuses.push(response.status);
+    }
+    expect(statuses).toEqual([403, 403, 403, 403, 403, 429, 429]);
+  });
+});

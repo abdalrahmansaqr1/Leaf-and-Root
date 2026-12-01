@@ -94,6 +94,7 @@ describe("application foundation", () => {
           "/api/v1/auth/sessions/{id}",
           "/api/v1/auth/sessions/revoke-others",
           "/api/v1/auth/password",
+          "/api/v1/admin/audit-logs",
           "/api/v1/plants/{id}/restore",
           "/api/v1/plants/{plantId}/care-tasks",
           "/api/v1/plants/{plantId}/care-tasks/{taskId}",

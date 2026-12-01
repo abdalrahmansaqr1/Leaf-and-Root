@@ -112,3 +112,13 @@ N-3), admin promotion policy and audit trail (C-5). Admin actions are not audit-
   current-password guessing from a stolen session; tested to return 429 after the limit.
 - Not changed: scrypt remains (argon2id decision D10 open; switching would need a dual-verify migration path).
 - Not implemented on purpose: password reset and email verification (no email provider; nothing pretends to send).
+
+## 7. Admin audit trail and follow-up hardening (2026-12-02)
+
+- `AuditLog` rows are written inside the admin change's transaction (catalogue, blogs, order status), contain
+  only business metadata (no passwords, tokens or emails), are readable only by admins, and cannot be updated
+  or deleted: there is no route, and a PostgreSQL trigger rejects `UPDATE`/`DELETE`. Evidence: `audit.e2e-spec.ts`.
+- An automated review flagged that the password-change throttle was per-IP only (a stolen session plus IP
+  rotation could keep guessing). **Fixed:** a second fixed window of 5 attempts per 15 minutes keyed on the
+  session-token hash; `auth-hardening.e2e-spec.ts` shows `403×5` then `429` with the IP limit raised to 1000.
+- Still open: audit-log retention period, user-management actions (none exist), moderation (CM-2).

@@ -1,6 +1,8 @@
 import { type ExecutionContext, SetMetadata } from "@nestjs/common";
 import { minutes, type ThrottlerOptions } from "@nestjs/throttler";
 import type { Env } from "../config/env.js";
+import { extractSessionToken } from "./session-auth.guard.js";
+import { hashSessionToken } from "./session-token.js";
 
 const AUTH_ATTEMPT = "auth:attempt";
 
@@ -41,6 +43,16 @@ export function authThrottlers(
   const window = minutes(15);
   return [
     { name: "passwordChange", ttl: window, limit: env.AUTH_RATE_LIMIT_IP, skipIf: notAPasswordChange },
+    {
+      // Per session, so a stolen session cannot keep guessing by rotating IPs. Keyed on the token hash
+      // because this guard runs before SessionAuthGuard resolves the user.
+      name: "passwordChangeSession",
+      ttl: window,
+      limit: 5,
+      skipIf: notAPasswordChange,
+      getTracker: (request: Record<string, any>) =>
+        `pw|${hashSessionToken(extractSessionToken(request as Parameters<typeof extractSessionToken>[0]) ?? "")}`,
+    },
     { name: "authIp", ttl: window, limit: env.AUTH_RATE_LIMIT_IP, skipIf: notAnAuthAttempt },
     {
       name: "authPair",

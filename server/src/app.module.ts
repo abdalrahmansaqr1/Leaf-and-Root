@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { minutes, ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { LoggerModule } from "nestjs-pino";
+import { AuditModule } from "./audit/audit.module.js";
 import { AuthModule } from "./auth/auth.module.js";
 import { BlogsModule } from "./blogs/blogs.module.js";
 import { CartModule } from "./cart/cart.module.js";
@@ -38,6 +39,7 @@ import { UsersModule } from "./users/users.module.js";
     CartModule,
     OrdersModule,
     NotificationsModule,
+    AuditModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
