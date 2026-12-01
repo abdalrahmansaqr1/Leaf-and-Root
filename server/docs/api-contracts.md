@@ -101,6 +101,62 @@ and `updatedAt` advances. `200 { data: { plant } }` · `401` · `404` · `422`.
 
 Not available: `DELETE /plants/:id` (hard vs soft deletion, PM-6, is not approved).
 
+## Administrator access (Wave A)
+
+Admin routes live under `/admin/*` and require **both** a valid session (`401` otherwise) and a user whose
+stored `role` is `ADMIN` (`403 FORBIDDEN`, message `"Administrator access required"`, otherwise). The role is
+re-read from the database on every request, so a demotion takes effect immediately. `role` is never accepted
+from clients (register, profile and every admin body are strict) and there is **no API that creates or
+promotes an admin** (C-5/D5). Local admin preparation: [server/README.md](../README.md#preparing-a-local-admin-account).
+
+### `GET /admin/users` — admin
+Read-only list (`limit`/`offset`, newest first): `{ id, email, name, role, createdAt, updatedAt }`.
+Never includes password hashes or sessions. No role change, suspension or deletion endpoints (C-5, D7).
+
+## Catalogue: categories and products (Wave A, provisional)
+
+Prices are **integers in minor units** (`priceCents`, 1–10,000,000) of one store currency, returned as
+`currency: "USD"` (provisional single-currency assumption P22, matching the frontend's sample prices; never
+floating-point). No inventory, images or variants yet (pending C-2…C-4).
+
+`Category`: `{ id, name (≤80, unique, case-sensitive), description | null (≤1000), createdAt, updatedAt }`.
+`Product` (public): `{ id, name (≤120), description | null (≤5000), priceCents, currency, category: { id, name } | null, createdAt, updatedAt }`;
+admin responses add `isActive`.
+
+Shared list query for all new modules: `limit` 1–100 (default 20), `offset` ≥ 0; unknown parameters → 422;
+responses carry `meta: { total, limit, offset }`.
+
+| Method & path | Access | Notes |
+|---|---|---|
+| `GET /categories` | public | alphabetical (`name`, then `id`) |
+| `GET /categories/:id` | public | 404 for missing/malformed id |
+| `GET /products` | public | active only, newest first; filters `categoryId`, `q` (case-insensitive name contains, ≤80) |
+| `GET /products/:id` | public | inactive → 404 (same as missing) |
+| `POST /admin/categories` | admin | `{ name, description? }` · 201 · 409 `CATEGORY_NAME_TAKEN` · 422 |
+| `PATCH /admin/categories/:id` | admin | partial, ≥1 field · 404 · 409 · 422 |
+| `DELETE /admin/categories/:id` | admin | 204 only if **no product references it**; else 409 `CATEGORY_IN_USE`. Products are never deleted with it |
+| `GET /admin/products` | admin | includes inactive; filters `categoryId`, `isActive=true\|false` |
+| `GET /admin/products/:id` | admin | |
+| `POST /admin/products` | admin | `{ name, priceCents, description?, categoryId?, isActive? (default true) }` · 201 · 422 (`VALIDATION_ERROR`, `UNKNOWN_CATEGORY`) |
+| `PATCH /admin/products/:id` | admin | partial; `isActive: false` withdraws it from browsing, carts and checkout |
+| `DELETE /admin/products/:id` | admin | 204 only if no order line references it; else 409 `PRODUCT_IN_USE` (deactivate instead) |
+
+## Blogs (Wave A, provisional)
+
+`BlogPost`: `{ id, slug (lower-case kebab-case ≤160, unique), title (≤160), content (≤50,000; detail only), status: DRAFT|PUBLISHED, publishedAt | null, author: { id, name }, createdAt, updatedAt }`.
+The author's email is never returned. Provisional publishing rule (P26): `publishedAt` is set when a post
+becomes `PUBLISHED`, kept while it stays published, cleared when it returns to `DRAFT` (a DB CHECK enforces
+the pairing). No deletion, scheduling, rich media or blog comments.
+
+| Method & path | Access | Notes |
+|---|---|---|
+| `GET /blogs` | public | published only, newest `publishedAt` first, no `content`, no `status` |
+| `GET /blogs/:slug` | public | published only; a draft answers 404 exactly like a missing slug |
+| `GET /admin/blogs` | admin | drafts included; filter `status`; most recently updated first |
+| `GET /admin/blogs/:id` | admin | |
+| `POST /admin/blogs` | admin | `{ slug, title, content, status? (default DRAFT) }` · 201 · 409 `SLUG_TAKEN` · 422 (`authorId`, `publishedAt` etc. rejected) |
+| `PATCH /admin/blogs/:id` | admin | partial; change `status` to publish/unpublish |
+
 ## Compatibility notes for clients
 
 - The web app calls these through the Vite proxy (`/api` → `localhost:3001`), same-origin, so cookies just work.

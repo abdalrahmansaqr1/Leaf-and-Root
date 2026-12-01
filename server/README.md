@@ -88,6 +88,21 @@ pnpm --dir server db:migrate   # create + apply a new migration in development (
 
 Never run `db:migrate` against a shared or production database.
 
+## Preparing a local admin account
+
+There is deliberately **no API** to create or promote an administrator. For local development only, an
+operator can promote an already-registered **synthetic** account directly in the local Docker database
+(run from the repository root, after registering `admin-dev@example.com` via `POST /api/v1/auth/register`):
+
+```powershell
+docker compose exec postgres psql -U leaf_and_root -d leaf_and_root -c "UPDATE ""User"" SET role = 'ADMIN' WHERE email = 'admin-dev@example.com';"
+```
+
+Never run this against a shared or production database; the promotion policy for real environments is
+pending (decision C-5/D5). To demote, set `role = 'USER'` — it takes effect on the next request because the
+role is re-read every time. The integration tests use the same mechanism (`registerAdmin` in
+`src/test/http.ts`).
+
 ## Tests
 
 ```bash

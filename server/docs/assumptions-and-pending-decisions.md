@@ -40,6 +40,14 @@ Confirmed by the session brief and/or visible in the frontend UI:
 | P19 | A missing plant, another user's plant and a malformed id all return the same 404; `ADMIN` has no ownership bypass | `plants.service.ts` | Low |
 | P20 | `Plant.userId` is `ON DELETE RESTRICT` (not `CASCADE`) and there is no `deletedAt`, until PM-6 and D7 are decided | `schema.prisma`, migration `add_plant` | Low–medium |
 
+| P21 | Admin = stored `role = ADMIN`, re-checked from the database on every admin request; admins are created only by an operator database update (no API) | `auth/admin.guard.ts` | Low |
+| P22 | Single store currency `USD`; prices are integer minor units (`priceCents`); no tax, shipping or discounts | `common/query.ts` (`STORE_CURRENCY`), `catalog/` | Low–medium (multi-currency needs a column) |
+| P23 | Product availability = `isActive` only (no stock counts, no reservation) | `schema.prisma` | Medium (inventory is decision C-2) |
+| P24 | Category delete only when unused (409 otherwise); product hard delete only when never ordered (409 otherwise; deactivate instead) | `catalog.service.ts`, FK `RESTRICT` | Low |
+| P25 | Category names unique and case-sensitive; product search is a case-insensitive name `contains` | `catalog/` | Low |
+| P26 | Blog: admin-chosen kebab-case slug; DRAFT/PUBLISHED; `publishedAt` set on publish, cleared on unpublish; public sees PUBLISHED only; no blog deletion | `blogs/` | Low |
+| P27 | Shared pagination for new modules: `limit` 1–100 default 20, `offset` ≥ 0 (plants keep default 50) | `common/query.ts` | Low |
+
 ## C. Pending decisions (need product/owner input; **not implemented**)
 
 | # | Decision | Notes |
@@ -77,6 +85,17 @@ corresponding Plant operation can be implemented.
 | PM-7 | Notifications / reminders | Separate capability | Out of scope | No |
 | PM-8 | Device-to-plant mapping | Separate capability; undefined | Out of scope; stable `Plant.id` | No |
 | PM-F | Definition of "basic information" (Plant fields) | Undefined in requirements. **Provisionally accepted by the team** as an engineering assumption: `name` required; `species`, `location`, `notes` optional. Not final product-owner approval | Implemented provisionally (P16, P17); final confirmation pending | No |
+
+## C3. Commerce and administration decisions (new modules; none approved)
+
+| # | Decision | Current safe behaviour |
+|---|---|---|
+| C-1 | Store currency(ies), tax, shipping fees | One currency, item subtotal only (P22) |
+| C-2 | Inventory / stock reservation | Not modelled; `isActive` only (P23) |
+| C-3 | Product images (upload vs URL, storage, moderation) | No image field; no remote fetching |
+| C-4 | Product variants (size/colour) | Not modelled |
+| C-5 | Admin permission model: who may create/promote admins, audit trail, moderator roles | No API; operator DB update only (P21) |
+| C-6 | Blog deletion / archival, scheduled publishing | Not implemented |
 
 ## D. Unavailable sources
 SRS/PRD, Flutter app spec, AI service spec, IoT/hardware spec, any API design docs, any Figma

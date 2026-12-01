@@ -66,3 +66,21 @@ the Plant Management items PM-1…PM-8 are reviewed in
 | ID | Decision | Resolution | Evidence |
 |---|---|---|---|
 | D15 | CI runs PostgreSQL integration tests | Resolved on the feature branch (new `api-integration` job) | GitHub Actions run 45311513292, head `799da46`: `check` pass (30/30 unit tests), `API integration tests (PostgreSQL)` pass (51/51 e2e). Earlier failure of `check` (missing `DATABASE_URL` for `prisma generate`) fixed in `14f2ea7`. Fork PR #1 is still an unmerged draft, so **upstream `main`/`development` do not run this job until the work is merged.** |
+
+## E. Backend expansion (Waves A–D, 2026-12-01)
+
+Source column: the requirement IDs come from the product owner's requirements **handoff** (FR-U01…FR-U30 plus
+the admin list). The original requirements document is **not in the repository and was not reviewed
+directly**. "Provisional" = implemented with documented engineering assumptions (P21+ / C-*), not final
+product approval. Test evidence is local (`pnpm test`, `pnpm test:e2e` against the isolated `_test`
+PostgreSQL database) until the work is pushed and CI runs.
+
+| Req (handoff) | Capability | Implementation | Tests | Status |
+|---|---|---|---|---|
+| Admin (all) | Admin-only operations, 403 for users, no self-promotion | `auth/admin.guard.ts`, `@AdminOnly()` | `catalog.e2e-spec.ts` (401/403 matrix, demotion, role injection) | **Implemented** (minimal; RBAC model pending C-5) |
+| Admin: view/manage users | View user accounts | `GET /admin/users` (read-only) | `catalog.e2e-spec.ts` | **Partial**: view only; manage/suspend blocked (D7, C-5) |
+| Admin: add/edit admins | Promote/demote admins | — | — | **Blocked**: permission policy not approved (C-5); operator DB update only |
+| Admin: category CRUD | Create/update/delete categories | `/admin/categories*` | `catalog.e2e-spec.ts` | **Implemented (provisional)**; delete only when unused (P24) |
+| Admin: product CRUD | Create/read/update/delete products | `/admin/products*` | `catalog.e2e-spec.ts`, `catalog.schemas.spec.ts` | **Implemented (provisional)**; hard delete only if never ordered (P24) |
+| FR-U20/21 | Browse products, product details | `GET /products`, `GET /products/:id`, `GET /categories*` | `catalog.e2e-spec.ts` | **Implemented (provisional fields)** |
+| Admin: blog create/edit; public view | Articles | `/admin/blogs*`, `GET /blogs*` | `blogs.e2e-spec.ts` | **Implemented (provisional publishing rules, P26)** |

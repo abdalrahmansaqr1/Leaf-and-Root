@@ -111,3 +111,43 @@ export const errorOpenApiSchema: OpenApiSchema = {
     },
   },
 };
+
+/** `{ data: { [key]: item } }` */
+export function envelopeOf(key: string, item: OpenApiSchema): OpenApiSchema {
+  return {
+    type: "object",
+    required: ["data"],
+    properties: { data: { type: "object", required: [key], properties: { [key]: item } } },
+  };
+}
+
+/** `{ data: { [key]: item[] }, meta: { total, limit, offset, ...extra } }` */
+export function listEnvelopeOf(key: string, item: OpenApiSchema, extraMeta: Record<string, unknown> = {}): OpenApiSchema {
+  return {
+    type: "object",
+    required: ["data", "meta"],
+    properties: {
+      data: { type: "object", required: [key], properties: { [key]: { type: "array", items: item } } },
+      meta: {
+        type: "object",
+        required: ["total", "limit", "offset"],
+        properties: {
+          total: { type: "integer", minimum: 0 },
+          limit: { type: "integer", minimum: 1, maximum: 100 },
+          offset: { type: "integer", minimum: 0 },
+          ...extraMeta,
+        },
+      },
+    },
+  };
+}
+
+/** Builds a simple object schema; every listed property is required (nullable ones say so). */
+export function objectSchema(properties: Record<string, object>): OpenApiSchema {
+  return { type: "object", required: Object.keys(properties), properties };
+}
+
+export const uuidProp = { type: "string", format: "uuid" };
+export const dateProp = { type: "string", format: "date-time" };
+export const authorOpenApiSchema = objectSchema({ id: uuidProp, name: { type: "string" } });
+export const rejectedResponse = { description: "Error", schema: errorOpenApiSchema };

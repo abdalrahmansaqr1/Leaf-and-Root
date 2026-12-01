@@ -3,6 +3,8 @@ import { APP_GUARD } from "@nestjs/core";
 import { minutes, ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { LoggerModule } from "nestjs-pino";
 import { AuthModule } from "./auth/auth.module.js";
+import { BlogsModule } from "./blogs/blogs.module.js";
+import { CatalogModule } from "./catalog/catalog.module.js";
 import { authThrottlers } from "./auth/auth-rate-limit.js";
 import { getEnv } from "./config/env.js";
 import { HealthController } from "./health.controller.js";
@@ -24,6 +26,8 @@ import { UsersModule } from "./users/users.module.js";
     AuthModule,
     UsersModule,
     PlantsModule,
+    CatalogModule,
+    BlogsModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

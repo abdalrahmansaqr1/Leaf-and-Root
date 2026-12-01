@@ -24,6 +24,7 @@ model User {
   updatedAt    DateTime  @updatedAt
   sessions     Session[]
   plants       Plant[]
+  blogPosts    BlogPost[]
 }
 
 /// A plant owned by exactly one user. Field set is a provisional engineering assumption, not a
@@ -55,4 +56,53 @@ model Session {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+/// Marketplace category. Deleting one is only allowed while no product references it (RESTRICT).
+model Category {
+  id          String    @id @default(uuid()) @db.Uuid
+  name        String    @unique @db.VarChar(80)
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  products    Product[]
+}
+
+/// Marketplace product. Price is an integer amount in minor units (cents) of the single provisional
+/// store currency; there is no inventory, image or variant model yet (pending product decisions).
+/// `isActive = false` hides a product from the public catalogue and from new carts/orders.
+model Product {
+  id          String    @id @default(uuid()) @db.Uuid
+  name        String    @db.VarChar(120)
+  description String?
+  priceCents  Int
+  isActive    Boolean   @default(true)
+  categoryId  String?   @db.Uuid
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  category    Category? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@index([isActive, createdAt])
+  @@index([categoryId])
+}
+
+enum BlogStatus {
+  DRAFT
+  PUBLISHED
+}
+
+/// Admin-authored article. Only PUBLISHED posts are visible publicly.
+model BlogPost {
+  id          String     @id @default(uuid()) @db.Uuid
+  slug        String     @unique @db.VarChar(160)
+  title       String     @db.VarChar(160)
+  content     String
+  status      BlogStatus @default(DRAFT)
+  publishedAt DateTime?
+  authorId    String     @db.Uuid
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  author      User       @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([status, publishedAt])
 }

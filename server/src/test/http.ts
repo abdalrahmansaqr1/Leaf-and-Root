@@ -58,3 +58,23 @@ export async function registerUser(baseUrl: string, name = "Test Grower") {
   const body = (await response.json()) as { data: { user: { id: string } } };
   return { email, name, id: body.data.user.id, cookie: sessionCookie(response) };
 }
+
+/**
+ * Registers a user through the API, then promotes it in the test database. This mirrors the only
+ * supported way to obtain an admin (an operator-run database update); there is no API for it.
+ */
+export async function registerAdmin(t: TestApp, name = "Test Admin") {
+  const user = await registerUser(t.baseUrl, name);
+  await t.prisma.user.update({ where: { id: user.id }, data: { role: "ADMIN" } });
+  return user;
+}
+
+/** Small client bound to one test app: `api(path, { as: user, method, body })`. */
+export function apiClient(t: TestApp) {
+  return (path: string, options: { as?: { cookie: string }; method?: string; body?: unknown } = {}) =>
+    jsonRequest(t.baseUrl, `/api/v1${path}`, {
+      method: options.method,
+      body: options.body,
+      headers: options.as ? { cookie: options.as.cookie } : {},
+    });
+}
