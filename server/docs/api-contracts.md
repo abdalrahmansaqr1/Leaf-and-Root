@@ -157,6 +157,28 @@ the pairing). No deletion, scheduling, rich media or blog comments.
 | `POST /admin/blogs` | admin | `{ slug, title, content, status? (default DRAFT) }` · 201 · 409 `SLUG_TAKEN` · 422 (`authorId`, `publishedAt` etc. rejected) |
 | `PATCH /admin/blogs/:id` | admin | partial; change `status` to publish/unpublish |
 
+## Community (Wave B, provisional)
+
+**Provisional visibility policy (P28):** every route requires a session; any authenticated user can read
+all posts and comments; anonymous visitors cannot. Authors are exposed as `{ id, name }` only — never email
+or role. Only the author can edit a post (others, admins included, get `403`). There is **no deletion** of
+posts or comments, no moderation, reporting or media (pending CM-1…CM-3).
+
+`Post`: `{ id, content (1–5000), author: { id, name }, likeCount, commentCount, likedByMe, createdAt, updatedAt }`.
+`Comment`: `{ id, postId, content (1–2000), author: { id, name }, createdAt, updatedAt }`.
+Bodies are strict (`authorId`, counts, ids → 422). Missing, malformed or unknown post ids → `404 "Post not found"`.
+
+| Method & path | Notes |
+|---|---|
+| `GET /community/posts` | all users' posts, newest first, paginated |
+| `POST /community/posts` | `{ content }` · 201 |
+| `GET /community/posts/:id` | 200 · 404 |
+| `PATCH /community/posts/:id` | `{ content }` · author only · 200 · 403 · 404 · 422 |
+| `GET /community/posts/:id/comments` | oldest first, paginated · 404 |
+| `POST /community/posts/:id/comments` | `{ content }` · 201 · 404 · 422 |
+| `PUT /community/posts/:id/like` | **provisional "like" interaction**; idempotent (composite primary key, one like per user) · 204 · 404 |
+| `DELETE /community/posts/:id/like` | idempotent · 204 · 404 |
+
 ## Compatibility notes for clients
 
 - The web app calls these through the Vite proxy (`/api` → `localhost:3001`), same-origin, so cookies just work.

@@ -4,6 +4,7 @@ import { minutes, ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { LoggerModule } from "nestjs-pino";
 import { AuthModule } from "./auth/auth.module.js";
 import { BlogsModule } from "./blogs/blogs.module.js";
+import { CommunityModule } from "./community/community.module.js";
 import { CatalogModule } from "./catalog/catalog.module.js";
 import { authThrottlers } from "./auth/auth-rate-limit.js";
 import { getEnv } from "./config/env.js";
@@ -28,6 +29,7 @@ import { UsersModule } from "./users/users.module.js";
     PlantsModule,
     CatalogModule,
     BlogsModule,
+    CommunityModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

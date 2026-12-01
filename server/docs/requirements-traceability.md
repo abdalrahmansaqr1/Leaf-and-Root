@@ -84,3 +84,5 @@ PostgreSQL database) until the work is pushed and CI runs.
 | Admin: product CRUD | Create/read/update/delete products | `/admin/products*` | `catalog.e2e-spec.ts`, `catalog.schemas.spec.ts` | **Implemented (provisional)**; hard delete only if never ordered (P24) |
 | FR-U20/21 | Browse products, product details | `GET /products`, `GET /products/:id`, `GET /categories*` | `catalog.e2e-spec.ts` | **Implemented (provisional fields)** |
 | Admin: blog create/edit; public view | Articles | `/admin/blogs*`, `GET /blogs*` | `blogs.e2e-spec.ts` | **Implemented (provisional publishing rules, P26)** |
+| FR-U25/26/27 | View posts (own and others'), create posts, comment | `/community/posts*` | `community.e2e-spec.ts` (two-user isolation, author-only edit, private-field exposure, validation, pagination, FK integrity) | **Implemented (provisional visibility, P28)** |
+| FR-U28 | Interact with posts | `PUT/DELETE /community/posts/:id/like` | `community.e2e-spec.ts` (idempotency, concurrent duplicates, per-user isolation) | **Provisional**: "like" is an engineering assumption, not an approved interaction type (CM-1) |

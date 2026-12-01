@@ -47,6 +47,7 @@ Confirmed by the session brief and/or visible in the frontend UI:
 | P25 | Category names unique and case-sensitive; product search is a case-insensitive name `contains` | `catalog/` | Low |
 | P26 | Blog: admin-chosen kebab-case slug; DRAFT/PUBLISHED; `publishedAt` set on publish, cleared on unpublish; public sees PUBLISHED only; no blog deletion | `blogs/` | Low |
 | P27 | Shared pagination for new modules: `limit` 1–100 default 20, `offset` ≥ 0 (plants keep default 50) | `common/query.ts` | Low |
+| P28 | Community: authenticated-only reading of all posts/comments; author shown as `{ id, name }`; author-only post edit; no deletion; "like" is the provisional interaction (idempotent, one per user) | `community/` | Low |
 
 ## C. Pending decisions (need product/owner input; **not implemented**)
 
@@ -96,6 +97,9 @@ corresponding Plant operation can be implemented.
 | C-4 | Product variants (size/colour) | Not modelled |
 | C-5 | Admin permission model: who may create/promote admins, audit trail, moderator roles | No API; operator DB update only (P21) |
 | C-6 | Blog deletion / archival, scheduled publishing | Not implemented |
+| CM-1 | Community interaction types beyond the provisional like (reactions, shares, follows) | Like only |
+| CM-2 | Post/comment deletion, retention and moderation/reporting | No deletion; FK RESTRICT keeps comments and likes intact |
+| CM-3 | Public (anonymous) read access to community content; media in posts | Authenticated only; text only |
 
 ## D. Unavailable sources
 SRS/PRD, Flutter app spec, AI service spec, IoT/hardware spec, any API design docs, any Figma
