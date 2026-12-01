@@ -14,12 +14,10 @@ Base path `/api/v1`. The authoritative, machine-readable contract is the OpenAPI
   (default 20) per IP, `AUTH_RATE_LIMIT_ACCOUNT` (default 30) per email. Every other route is limited to
   100 requests/minute per IP (health is exempt). Exceeding a limit returns `429 RATE_LIMITED`.
   Rationale: [02-security-review.md](02-security-review.md#3-authentication-rate-limits).
-- All paths below are relative to `/api/v1`. Implemented routes: `GET /health`, `POST /auth/register`,
-  `POST /auth/login`, `GET /auth/me`, `POST /auth/logout`, `GET /users/me`, `PATCH /users/me`,
-  `POST /plants`, `GET /plants`, `GET /plants/:id`, `PATCH /plants/:id`
-  (matches the OpenAPI document; verified against `/api/docs-json` by an integration test and a smoke
-  test on 2026-11-24). There is **no `DELETE /plants/:id`** (deletion semantics are not approved), and no
-  care-task, photo, AI or IoT endpoints.
+- All paths below are relative to `/api/v1`. Implemented: health, auth, profile and plants (below), plus
+  admin users, catalogue, blogs, community, cart, orders and notifications (sections further down). The
+  exact path inventory is asserted against `/api/docs-json` by `app.e2e-spec.ts` (2026-12-01). There is
+  **no `DELETE /plants/:id`** and no care-task, photo, chatbot, AI or IoT endpoint.
 
 `User` (public): `{ id, email, name, createdAt, updatedAt }`. `role` and `passwordHash` never appear.
 
@@ -27,9 +25,9 @@ Base path `/api/v1`. The authoritative, machine-readable contract is the OpenAPI
 |---|---|---|
 | 400 | `BAD_REQUEST` | Malformed JSON |
 | 401 | `UNAUTHORIZED` | Missing/invalid/expired session, or wrong login credentials |
-| 403 | `FORBIDDEN` | Blocked cross-site request (CSRF) |
+| 403 | `FORBIDDEN` | Blocked cross-site request (CSRF); non-admin on `/admin/*`; editing someone else's community post |
 | 404 | `NOT_FOUND` | Unknown route; or, for plants, a plant that does not exist, belongs to another user, or has a malformed id (identical response) |
-| 409 | `EMAIL_IN_USE` | Registering an existing email |
+| 409 | `EMAIL_IN_USE` | Registering an existing email (other 409 codes are listed per module below) |
 | 422 | `VALIDATION_ERROR` | Body fails validation; `details` holds Zod issues |
 | 429 | `RATE_LIMITED` | Throttled |
 | 503 | `DATABASE_UNAVAILABLE` | Health check cannot reach PostgreSQL |

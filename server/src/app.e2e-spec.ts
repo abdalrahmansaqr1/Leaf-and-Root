@@ -111,6 +111,15 @@ describe("application foundation", () => {
       expect(response.headers.get("access-control-allow-credentials")).toBe("true");
     });
 
+    it("allows every HTTP method the API uses, including PUT (community likes)", async () => {
+      const response = await fetch(`${t.baseUrl}/api/v1/community/posts/x/like`, {
+        method: "OPTIONS",
+        headers: { origin: "http://localhost:8443", "access-control-request-method": "PUT" },
+      });
+      const allowed = response.headers.get("access-control-allow-methods")?.split(",") ?? [];
+      expect(allowed).toEqual(expect.arrayContaining(["GET", "POST", "PUT", "PATCH", "DELETE"]));
+    });
+
     it("does not grant CORS to an origin outside the allowlist", async () => {
       const response = await fetch(`${t.baseUrl}/api/v1/health`, {
         headers: { origin: "https://evil.example.com" },
@@ -122,6 +131,20 @@ describe("application foundation", () => {
   it("blocks cross-site state-changing browser requests (CSRF)", async () => {
     const response = await fetch(`${t.baseUrl}/api/v1/auth/logout`, {
       method: "POST",
+      headers: { origin: "https://evil.example.com", "sec-fetch-site": "cross-site" },
+    });
+    expect(response.status).toBe(403);
+  });
+
+  it.each([
+    ["PUT", "/community/posts/00000000-0000-4000-8000-000000000000/like"],
+    ["DELETE", "/cart/items/00000000-0000-4000-8000-000000000000"],
+    ["POST", "/orders"],
+    ["POST", "/admin/products"],
+    ["PATCH", "/admin/orders/00000000-0000-4000-8000-000000000000/status"],
+  ])("blocks a cross-site %s %s before authentication or side effects (CSRF)", async (method, path) => {
+    const response = await fetch(`${t.baseUrl}/api/v1${path}`, {
+      method,
       headers: { origin: "https://evil.example.com", "sec-fetch-site": "cross-site" },
     });
     expect(response.status).toBe(403);

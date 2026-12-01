@@ -4,10 +4,12 @@ Leaf & Root is a graduation-project web app for plant care: identify a plant, ge
 keep routines, and browse a community and a small marketplace. This repository holds the React
 frontend and the first slice of the NestJS backend.
 
-> **Honest status:** the frontend is mostly a static prototype. The backend implements **accounts**
-> (register, login, logout, current user, profile name) and an **initial, provisional plant subset**
-> (create, list, view, update the user's own plants; **no delete**). AI, IoT, notifications,
-> marketplace and community have **no backend yet**, and **no frontend screen uses the plant API**.
+> **Honest status (2026-12-01):** the frontend is mostly a static prototype. The backend implements
+> accounts, a provisional plant subset (no delete), minimal admin authorization, a catalogue
+> (categories, products), blogs, community posts/comments/likes, a cart, orders **without payment**, and
+> in-app notifications. **AI analysis, chatbot, IoT monitoring and plant-care reminders have no backend**,
+> and **no frontend screen uses any API beyond login/sign-up**. The newest backend work (Waves A–E) is
+> committed locally on `development` and **not yet pushed or CI-verified**.
 
 ## What exists today
 
@@ -15,8 +17,8 @@ frontend and the first slice of the NestJS backend.
 |---|---|---|
 | Frontend (`src/`) | Prototype, mostly static | Home, About, Plant Care & AI (+ identify/health/care/monitoring), Marketplace, Community, Blogs, Help/Privacy/Terms. Content comes from static data in `src/data/siteData.ts`. |
 | Frontend ↔ backend | Login and sign-up only | `src/pages/AuthPages.tsx` calls `POST /api/v1/auth/login` and `/register`. The UI has no logout, profile or session-aware screens. `PlantCareAiPage.tsx` calls `POST /api/photo-submissions`, which **does not exist** on the backend. |
-| Backend (`server/`) | Foundation, authentication, initial plant subset | NestJS 12, Prisma 7, PostgreSQL 17, REST under `/api/v1`, Swagger at `/api/docs`. |
-| CI | Green on the fork's stacked draft PRs, including the plant module (run 45321864482, head `fa734fc`); nothing is merged | GitHub Actions: build/typecheck/unit job and a PostgreSQL integration-test job. See [server/docs/architecture.md](server/docs/architecture.md#ci-github-actions). |
+| Backend (`server/`) | See module status below | NestJS 12, Prisma 7, PostgreSQL 17, REST under `/api/v1`, Swagger at `/api/docs`. |
+| CI | Green on the fork's `development` at `fc09ce8` (run 45323131949; the three earlier fork PRs were merged there on 2026-11-24). Waves A–E are local commits on top, **not yet run in CI**. Upstream `main` has none of the backend work | GitHub Actions: build/typecheck/unit job and a PostgreSQL integration-test job. See [server/docs/architecture.md](server/docs/architecture.md#ci-github-actions). |
 
 ### Module status
 
@@ -25,13 +27,18 @@ frontend and the first slice of the NestJS backend.
 | Authentication and sessions | **Completed** (register, login, logout, `GET /auth/me`) |
 | User profile (`/users/me`, name only) | **Completed** |
 | Health check (`GET /health`) | **Completed** |
-| Plant management: add, list, view, edit | **Implemented, provisional** – fields and limits are engineering assumptions; verified locally and in CI on a draft PR; not merged |
+| Plant management: add, list, view, edit | **Implemented, provisional** – fields and limits are engineering assumptions; merged into fork `development`, CI green |
 | Plant deletion | **Blocked** – hard vs soft delete not approved ([PM-6](server/docs/assumptions-and-pending-decisions.md)); no endpoint exists |
-| Care tasks, reminders, notifications | Pending decisions, not started |
-| Photo submission, AI analysis, chatbot | Pending requirements, not started |
-| IoT / sensors | Pending requirements, not started |
-| Marketplace, community, blogs | Static frontend only |
-| Email verification, password reset, OAuth, roles/RBAC | Pending decisions |
+| Admin authorization (`/admin/*`, read-only user list) | **Implemented, minimal** – role checked per request; no admin creation/promotion API (pending C-5) |
+| Catalogue: categories, products (public browse + admin CRUD) | **Implemented, provisional** – integer prices, one currency, no stock/images |
+| Blogs (admin authoring, public published articles) | **Implemented, provisional** |
+| Community: posts, comments, likes | **Implemented, provisional** – authenticated-only; "like" is an assumed interaction; no deletion/moderation |
+| Cart and orders (+ admin order management) | **Implemented without payment/shipping** – provisional status transitions |
+| In-app notifications (order and comment events) | **Implemented**; no email/push, no reminders |
+| Care tasks, watering reminders | Blocked: no approved rules (PM-3, PM-7, N-2) |
+| Photo submission, AI analysis, chatbot | Blocked: no provider contract (D12, D14, AI-1) |
+| IoT / sensors | Blocked: no device protocol or sample payloads (D14, IOT-1) |
+| Email verification, password reset, OAuth, full RBAC | Pending decisions |
 
 The original SRS/DFD documents are **not in this repository** and have not been reviewed. See
 [requirements traceability](server/docs/requirements-traceability.md).

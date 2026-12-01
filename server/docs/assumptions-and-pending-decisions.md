@@ -12,8 +12,13 @@ Confirmed by the session brief and/or visible in the frontend UI:
 5. Stack: NestJS, TypeScript, PostgreSQL, Prisma, REST, OpenAPI, Docker Compose for dev DB, `/api/v1`.
 6. Backend only: no frontend/Flutter/AI/IoT work; no deployment, no production DB changes, no push/merge.
 7. Per the product owner's later brief (SRS citation **pending**, file unavailable): users can add a plant with
-   basic information, view their plants, view plant details, edit a plant, and delete a plant. Nothing is
-   implemented yet; see [04-plant-management-decision-review.md](04-plant-management-decision-review.md).
+   basic information, view their plants, view plant details, edit a plant, and delete a plant. Add, list,
+   view and edit are implemented provisionally; delete is blocked (PM-6). See
+   [04-plant-management-decision-review.md](04-plant-management-decision-review.md).
+8. Per the requirements handoff (FR-U01…FR-U30 and the admin list; original document **not reviewed**):
+   products, categories, cart, orders, order tracking and admin order management; community posts,
+   comments and interactions; notifications; admin blogs; admin user management. Implemented portions and
+   their provisional rules: P21–P32 below and [traceability section E](requirements-traceability.md).
 
 ## B. Provisional assumptions (implemented, easy to change)
 
@@ -71,7 +76,7 @@ Confirmed by the session brief and/or visible in the frontend UI:
 | D12 | Photo-submission contract, storage, limits, privacy | Frontend already calls `POST /api/photo-submissions` |
 | D13 | Marketplace (real commerce vs demo), community moderation, blogs; plant care tasks | Currently static frontend data. **Plant CRUD** (add/list/view/edit/delete) is per the product owner's brief; its open questions are tracked as PM-1…PM-8 below |
 | D14 | AI provider/model-service integration; IoT protocol/auth (device identity differs from user sessions) | |
-| ~~D15~~ | ~~CI: add a PostgreSQL service so `test:e2e` runs on pull requests~~ | **RESOLVED (verified) on the feature branch:** Actions run 45311513292 (head `799da46`): `check` pass 30/30, `API integration tests (PostgreSQL)` pass 51/51. Not yet on upstream `main`/`development` until the unmerged draft PR lands. See requirements-traceability.md |
+| ~~D15~~ | ~~CI: add a PostgreSQL service so `test:e2e` runs on pull requests~~ | **RESOLVED (verified) on the feature branch:** Actions run 45311513292 (head `799da46`): `check` pass 30/30, `API integration tests (PostgreSQL)` pass 51/51. Merged into fork `development` on 2026-11-24; CI run 45323131949 on `fc09ce8` passed. Upstream `main` does not have it yet |
 | D16 | Flutter specifics: deep links, push notification tokens | |
 
 ## C2. Plant Management decisions (Session 2; full review in 04-plant-management-decision-review.md)
@@ -111,6 +116,14 @@ corresponding Plant operation can be implemented.
 | N-1 | Delivery channels (email, SMS, push/FCM), provider and opt-out preferences | In-app only |
 | N-2 | Plant-care / watering reminder rules and timing | **Not implemented** (PM-7) |
 | N-3 | Notification retention/cleanup | Kept indefinitely; no delete endpoint |
+
+## C4. AI and IoT (Wave E assessment, 2026-12-01; not implemented)
+
+| # | Decision / missing input | Why nothing was built |
+|---|---|---|
+| AI-1 | AI provider or model service, request/response contract, sync vs async, photo storage and limits, chatbot answer policy and retention | Storing analysis requests or chat messages without a real answering service would only produce empty or fabricated results |
+| IOT-1 | Device protocol, device identity/authentication, sample payloads, units, sampling rate, retention | No device or sample payload exists in the repository; inventing a contract would mislead the hardware team |
+| CARE-1 | Manual care-task types and scheduling rules | Not specified (PM-3, PM-4, N-2) |
 
 ## D. Unavailable sources
 SRS/PRD, Flutter app spec, AI service spec, IoT/hardware spec, any API design docs, any Figma

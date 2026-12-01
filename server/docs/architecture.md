@@ -11,13 +11,21 @@ AppModule
 ├─ ThrottlerModule + ThrottlerGuard       global limit + auth windows (auth-rate-limit.ts)
 ├─ PrismaModule (global)          the only database access point
 ├─ AuthModule                     register · login · logout · me · SessionAuthGuard
-├─ UsersModule  ──imports──▶ AuthModule   profile read/update
+├─ UsersModule  ──imports──▶ AuthModule   profile read/update · admin: read-only user list
 ├─ PlantsModule ──imports──▶ AuthModule   plants: create · list · view · update (no delete)
+├─ CatalogModule                          public categories/products · admin catalogue CRUD
+├─ BlogsModule                            public published articles · admin authoring
+├─ CommunityModule ──▶ NotificationsModule   posts · comments · provisional likes
+├─ CartModule                             the session user's cart
+├─ OrdersModule ──▶ NotificationsModule   checkout · own orders · admin order management
+├─ NotificationsModule                    in-app notifications + producers used by the modules above
 └─ HealthController               liveness + DB probe
 ```
 
-Future areas (care tasks, marketplace, …) become new modules, as plants did, that import `AuthModule` for
-`SessionAuthGuard` / `@CurrentUser()` and use `PrismaService`.
+Every module imports `AuthModule` for `SessionAuthGuard` / `@CurrentUser()`; routes declare access with
+`@Authenticated()` or `@AdminOnly()` (`auth/auth.decorators.ts`). Cross-module side effects
+(notifications) are plain service calls that receive the caller's Prisma transaction, so they commit or
+roll back with the event — no queue, broker or Redis (no demonstrated need).
 
 ## Request pipeline
 
@@ -68,11 +76,18 @@ Moving to argon2id is still pending (D10). See [02-security-review.md](02-securi
 
 What exists today:
 
-- Two stored roles, `USER` (default) and `ADMIN`. The role is never returned or writable through the API.
-  **`ADMIN` currently grants nothing**: no endpoint checks the role, and there is no RBAC (decision D5).
-- Every protected endpoint (`GET /auth/me`, `GET`/`PATCH /users/me`) acts on the user attached to the
-  session by `SessionAuthGuard`. There is no `:id` parameter, so one user cannot address another user's
-  record. Logout deletes only the presented session.
+- Two stored roles, `USER` (default) and `ADMIN`. The role is never writable through the API and is
+  returned only to admins (`GET /admin/users`).
+- **Admin authorization (minimal, not RBAC):** `/admin/*` routes use `@AdminOnly()` =
+  `SessionAuthGuard` (401) + `AdminGuard`, which re-reads `role` from the database on every request (403
+  unless `ADMIN`); demotion is effective immediately. There is no API to create or promote admins (C-5/D5);
+  local preparation is an operator database update ([README](../README.md#preparing-a-local-admin-account)).
+  Admins have **no bypass** on user-owned resources: plants, carts, own-order views, notifications and
+  post edits stay owner-only.
+- User-owned resources (plants, cart lines, orders, notifications) are always scoped by the session user
+  id inside the query; another user's record answers the same 404 as a missing one. Community posts are
+  readable by all authenticated users, but only their author can edit them (403 for others).
+- Logout deletes only the presented session.
 
 ### Plant ownership (implemented, provisional scope)
 
@@ -110,6 +125,27 @@ Session(id uuid pk, tokenHash char(64) unique, userId → User cascade, expiresA
 Plant(id uuid pk, userId → User RESTRICT, name ≤80 required, species ≤120 null, location ≤80 null, notes text null (≤1000 validated), createdAt, updatedAt)   idx: (userId, createdAt)
 ```
 
+Added in Waves A–D (migrations `add_catalog_and_blog`, `add_community`, `add_cart_and_orders`,
+`add_notifications`; hand-written CHECK constraints noted):
+
+```
+Category(id, name unique ≤80, description null, ts)
+Product(id, name ≤120, description null, priceCents int CHECK > 0, isActive, categoryId → Category RESTRICT null, ts)   idx: (isActive, createdAt), categoryId
+BlogPost(id, slug unique ≤160, title ≤160, content, status DRAFT|PUBLISHED, publishedAt null, authorId → User RESTRICT, ts)   CHECK: PUBLISHED ⇔ publishedAt set
+Post(id, authorId → User RESTRICT, content CHECK 1–5000, ts)   idx: createdAt, authorId
+Comment(id, postId → Post RESTRICT, authorId → User RESTRICT, content CHECK 1–2000, ts)   idx: (postId, createdAt)
+PostLike(pk (postId, userId), → Post RESTRICT, → User RESTRICT, createdAt)
+CartItem(pk (userId, productId), userId → User RESTRICT, productId → Product CASCADE, quantity CHECK 1–99, ts)
+Order(id, userId → User RESTRICT, status PLACED|PROCESSING|SHIPPED|DELIVERED|CANCELLED, currency char(3), totalCents CHECK > 0, ts)   idx: (userId, createdAt), (status, createdAt)
+OrderItem(id, orderId → Order RESTRICT, productId → Product RESTRICT, productName ≤120 snapshot, unitPriceCents snapshot, quantity, lineTotalCents; unique (orderId, productId); CHECK lineTotal = unitPrice × quantity)
+Notification(id, userId → User RESTRICT, type, title ≤160, body ≤500, orderId → Order RESTRICT null, postId → Post RESTRICT null, dedupeKey unique, readAt null, createdAt)   idx: (userId, createdAt), (userId, readAt)
+```
+
+Deletion behaviour is deliberately conservative: every user-generated or historical relation is `RESTRICT`.
+The single `CASCADE` besides `Session` is `CartItem.productId` (a transient cart line, removable only for a
+product that was never ordered, because `OrderItem.productId` is `RESTRICT`). Money is integer minor units;
+there is no floating-point arithmetic on prices or totals.
+
 Emails are lower-cased and trimmed before storage, so uniqueness is case-insensitive.
 
 `Plant` is a **provisional** model: the field set and the length limits are engineering assumptions, not
@@ -127,8 +163,12 @@ querying Prisma directly, expiry by rewriting `expiresAt`, logout invalidation, 
 windows, malformed cookies, legacy password-hash upgrade, CORS, CSRF, OpenAPI contents, and for plants:
 authentication (missing, invalid, expired, logged-out sessions), validation, mass-assignment rejection,
 owner-only reads and writes between two users, the ADMIN non-bypass, pagination and ordering, the
-database foreign-key rule and index, and the absence of any DELETE. Run commands and
-current counts: [server README](../README.md#tests).
+database foreign-key rule and index, and the absence of any DELETE. Waves A–D add, per module: 401 and
+403 matrices for admin routes, role-injection and demotion checks, two-user isolation, private-field
+exposure checks, price/total manipulation attempts, concurrency (parallel cart adds, parallel checkouts of
+one cart, conflicting status changes, duplicate likes), transactional rollback (a failed checkout leaves
+the cart and creates no notification), database CHECK/foreign-key enforcement, and the exact OpenAPI route
+inventory. Run commands and current counts: [server README](../README.md#tests).
 
 ## CI (GitHub Actions)
 
@@ -140,13 +180,18 @@ to `main` and `development` (a push to any other branch does not start it).
 | `check` | `pnpm check`: Prisma generate, unit tests, typecheck (web + API), build (web + API) | None. A placeholder `DATABASE_URL` is set because `prisma.config.ts` requires one to load |
 | `api-integration` | `pnpm --dir server prisma:generate` then `pnpm --dir server test:e2e` | PostgreSQL 17 service container; the harness creates `leaf_and_root_test` and applies every migration |
 
-Evidence: run [45321864482](https://github.com/abdalrahmansaqr1/Leaf-and-Root/actions/runs/45321864482)
-on the fork's stacked draft PR #3 (head `fa734fc`, includes the Plant module): `check` passed (79 unit tests,
-typecheck, frontend and API builds) and `api-integration` passed (114 tests). Foundation-only run
-45311513292 (head `799da46`): 30 unit and 51 integration tests. An earlier run failed in
-`check` because `DATABASE_URL` was missing; that was fixed without changing any test. The workflow change
-exists on the feature branch only until it is merged, so the upstream `main`/`development` do not run
-`api-integration` yet.
+**Current state (verified 2026-12-01 with `gh run list`):** the three earlier fork PRs were merged into the
+fork's `development` on 2026-11-24, and CI run
+[45323131949](https://github.com/abdalrahmansaqr1/Leaf-and-Root/actions/runs/45323131949) on the consolidated
+head `fc09ce8` **passed**. The Waves A–D commits on top of it are **local only and not yet pushed**, so no
+CI run covers them yet (local results: [server README](../README.md#tests)). Upstream `main`
+(`yasminekamel219-maker/Leaf-and-Root`) has **not** received any of this work; an upstream PR from the
+fork's `development` is open, and pushing `development` updates it.
+
+Historical snapshot (before the merge): run 45321864482 on the then-draft fork PR #3 (head `fa734fc`): 79 unit
+and 114 integration tests passed; foundation-only run 45311513292 (head `799da46`): 30 unit and 51
+integration tests. An earlier run failed in `check` because `DATABASE_URL` was missing; that was fixed
+without changing any test.
 
 ## Integrations not yet implemented (AI and IoT)
 
@@ -157,7 +202,7 @@ are open questions for the product owner, not requirements.
 | Capability | What the repository shows | Open decisions |
 |---|---|---|
 | Photo submission / AI analysis | The frontend (`PlantCareAiPage.tsx`) posts multipart form data to `/api/photo-submissions`; no such route exists on the API | AI provider/model service, sync vs async, photo storage and size/type limits, privacy, moderation, cost and rate limits (D12, D14) |
-| Chatbot | Not present in the repository | Everything (D14) |
+| Chatbot | Not present in the repository. Conversation/message storage was considered in Wave E and **not built**: without a provider, answer policy and retention rule it would only store user questions with no answers | Provider/model, safety and plant-advice disclaimer policy, conversation retention, whether history is per user or per plant (D14, AI-1) |
 | IoT / sensors | Frontend copy and sample data describe optional sensor readings; no backend code | Protocol, device authentication (devices are not users and must not reuse user sessions), device-to-plant mapping, reading storage and retention (D14, PM-8) |
 
 ## Deployment prerequisites

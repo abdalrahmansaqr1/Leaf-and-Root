@@ -41,7 +41,7 @@ export async function createApp(): Promise<INestApplication> {
     app.enableCors({
       origin: env.CORS_ALLOWED_ORIGINS,
       credentials: true,
-      methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+      methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
       allowedHeaders: ["Content-Type", "Authorization", "X-Auth-Transport"],
       maxAge: 600,
     });

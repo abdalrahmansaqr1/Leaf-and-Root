@@ -64,8 +64,9 @@ now answer 401 and 204.
 
 - `compose.yaml` publishes PostgreSQL as `"5434:5432"` without a host-address prefix, which by default
   listens on all network interfaces, and uses a simple local-only password. On a shared network that
-  exposes the development database. Safer: `"127.0.0.1:5434:5432"`. **Not changed** (outside this
-  documentation task); reachability from another machine was not tested.
+  exposes the development database. **Fixed on 2026-12-01:** `compose.yaml` now publishes
+  `"127.0.0.1:5434:5432"`; after recreating the container `docker port` reports `127.0.0.1:5434` only
+  (data volume unchanged). Reachability from another machine was not tested.
 - The Vite dev server listens on `0.0.0.0` unless `FIGMA_DEV_SERVER_HOST` is set (its startup log prints
   network URLs). That is intended for Figma Make but also exposes the dev app, and through its `/api`
   proxy the dev API, to the local network.
@@ -77,3 +78,26 @@ See the handoff for the exact run. Summary: session cookie is `HttpOnly` (not vi
 non-allowlisted origin gets no `Access-Control-Allow-Origin`; cross-site writes are rejected by the
 Fetch-Metadata CSRF check (403) unless the origin is allowlisted.
 `Secure` is only set when `NODE_ENV=production`, which was not exercised over HTTPS here.
+
+## 5. Waves A–D review (2026-12-01)
+
+Scope: admin authorization, catalogue, blogs, community, cart, orders, notifications. Evidence is the local
+unit and PostgreSQL integration suites ([server README](../README.md#tests)); CI has not yet run these commits.
+
+| Area | Control | Verified by |
+|---|---|---|
+| Admin authorization | `AdminGuard` re-reads `role` per request; 401 without session, 403 for users on every `/admin/*` route; no API grants ADMIN; `role` rejected in register/profile bodies | `catalog.e2e-spec.ts` (401/403 matrix, demotion takes effect immediately, role injection) |
+| Ownership | Cart, orders, notifications, plants scoped by session user id inside queries; foreign ids → identical 404; post edit author-only (403) incl. admins | `orders.e2e-spec.ts`, `notifications.e2e-spec.ts`, `community.e2e-spec.ts` |
+| Mass assignment | Every body is a strict Zod schema; `authorId`, `userId`, `priceCents`/`totalCents` in cart/checkout, `status`, `publishedAt`, ids → 422 | all new e2e specs, `catalog.schemas.spec.ts`, `order-status.spec.ts` |
+| Money | Integer minor units only; totals computed server-side from current prices; line/price snapshots; DB CHECKs (`price > 0`, `quantity 1–99`, `lineTotal = unitPrice × quantity`, `total > 0`); order total cap | `orders.e2e-spec.ts` |
+| Concurrency | Atomic cart increment (`INSERT … ON CONFLICT … WHERE`), checkout claims cart rows with `DELETE … RETURNING` in a transaction, optimistic status update, composite keys for likes | parallel-request tests in `orders.e2e-spec.ts`, `community.e2e-spec.ts` |
+| SQL injection | Prisma query builder; the two raw statements use tagged-template parameters (`$queryRaw`), never string concatenation | code review (`cart.service.ts`, `orders.service.ts`) |
+| Resource exhaustion | Pagination `limit` ≤ 100 on every list, bounded text lengths (also DB CHECKs for posts/comments), cart ≤ 50 lines (soft) and ≤ 99 units/line | e2e validation tests |
+| Data exposure | Other users appear only as `{ id, name }`; admin user list never selects password hashes or sessions; buyer email only in admin order views | e2e JSON inspections |
+| Deletion | No destructive cascades on history or user content; category/product deletes return 409 while referenced | `catalog.e2e-spec.ts`, `orders.e2e-spec.ts` |
+| CSRF / CORS | Fetch-Metadata CSRF blocks cross-site PUT/DELETE/POST/PATCH on new routes before auth; **fixed:** CORS `methods` lacked `PUT` (cross-origin likes would fail preflight) | `app.e2e-spec.ts` (regression test failed before the fix, passes after) |
+| Notifications | Created only inside the event's transaction; dedupe key; owner-only reads | `notifications.e2e-spec.ts` |
+
+Still open (unchanged by this work; no production change made): in-memory rate-limit counters, unset
+`trust proxy` (D11), production HTTPS validation, argon2id decision (D10), retention policies (D7, CM-2,
+N-3), admin promotion policy and audit trail (C-5). Admin actions are not audit-logged yet.

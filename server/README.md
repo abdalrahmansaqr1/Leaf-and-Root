@@ -111,9 +111,11 @@ pnpm --dir server test:e2e    # integration tests against PostgreSQL (step 2 fir
 pnpm check                    # from the repo root: generate, unit, typecheck (web + API), build (web + API)
 ```
 
-Expected results on 2026-11-24 (commit `fa734fc`, locally and in CI): unit **79 passed** (8 files),
-integration **114 passed** (6 files), `pnpm check` exit code 0. These counts change as tests are added.
-(The earlier foundation-only run in CI was 30 unit / 51 integration.)
+Expected results on 2026-12-01 (local, after Waves A–E): unit **87 passed** (10 files), integration
+**249 passed** (11 files), `pnpm check` exit code 0; the integration suite also passed (249/249) against a
+brand-new database with all 7 migrations applied, and `prisma migrate diff` from that database to the
+schema was empty. These commits have **not** run in CI yet. Historical: `fc09ce8` (CI run 45323131949) and
+`fa734fc` had 79 unit / 114 integration; the foundation-only run had 30 / 51.
 
 `test:e2e` creates and migrates a separate `<name>_test` database automatically; the harness refuses any
 database that is not local or whose name does not end in `_test`
@@ -131,8 +133,14 @@ src/
   common/      error filter, Zod body parsing, OpenAPI helpers
   prisma/      PrismaService (global)
   auth/        register / login / logout / me, scrypt, session tokens, SessionAuthGuard, rate limits
-  users/       GET/PATCH /users/me
+  users/       GET/PATCH /users/me, GET /admin/users (read-only)
   plants/      POST/GET /plants, GET/PATCH /plants/:id (provisional; no DELETE)
+  catalog/     categories + products (public browse, admin CRUD)
+  blogs/       public published articles, admin authoring
+  community/   posts, comments, provisional likes
+  cart/        the session user's cart
+  orders/      checkout, own orders, admin order management (provisional statuses, no payment)
+  notifications/ in-app notifications and their event producers
   test/        test database + HTTP helpers
   generated/   Prisma client (git-ignored)
 prisma/        schema + migrations
