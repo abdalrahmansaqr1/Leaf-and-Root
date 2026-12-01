@@ -189,8 +189,9 @@ fork's `development` on 2026-11-24, and CI run
 head `fc09ce8` **passed**. The Waves A–E commits were pushed on 2026-12-01 (head `2a8056b`) and CI run
 [46569118248](https://github.com/abdalrahmansaqr1/Leaf-and-Root/actions/runs/46569118248) **passed**: `check` (87 unit tests, typecheck, web and API builds) and
 `api-integration` (249 tests on a fresh PostgreSQL 17 service database with all 7 migrations). Upstream `main`
-(`yasminekamel219-maker/Leaf-and-Root`) has **not** received any of this work; upstream PR 1 from the
-fork's `development` is open and was converted to **draft** before this push; pushing `development` updates it.
+(`yasminekamel219-maker/Leaf-and-Root`) received Waves A–E when its owner merged upstream PR 1 on 2026-12-01
+(merge `6edc3ca`). The 2026-12-02 completion batch (head `0b2fea1`) passed CI run [46580586301](https://github.com/abdalrahmansaqr1/Leaf-and-Root/actions/runs/46580586301)
+(91 unit, 306 integration) and exists only on the fork; no upstream PR is open for it.
 
 Historical snapshot (before the merge): run 45321864482 on the then-draft fork PR #3 (head `fa734fc`): 79 unit
 and 114 integration tests passed; foundation-only run 45311513292 (head `799da46`): 30 unit and 51
