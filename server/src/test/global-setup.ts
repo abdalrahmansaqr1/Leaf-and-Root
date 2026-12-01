@@ -20,7 +20,8 @@ export default async function setup(): Promise<void> {
   }
 
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "migrate", "deploy"], {
-    env: { ...process.env, DATABASE_URL: url },
+    // MIGRATION_DATABASE_URL wins in prisma.config.ts, so pin it too: never migrate the development DB here.
+    env: { ...process.env, DATABASE_URL: url, MIGRATION_DATABASE_URL: url },
     stdio: "pipe",
   });
 

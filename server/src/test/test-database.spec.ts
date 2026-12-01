@@ -17,6 +17,16 @@ describe("resolveTestDatabaseUrl", () => {
     expect(new URL(url).pathname).toBe("/other_test");
   });
 
+  it("uses the owner (migration) credential when the runtime DATABASE_URL is a separate role", () => {
+    const url = new URL(
+      resolveTestDatabaseUrl({
+        DATABASE_URL: "postgresql://runtime:r@localhost:5434/leaf_and_root",
+        MIGRATION_DATABASE_URL: "postgresql://owner:o@localhost:5434/leaf_and_root",
+      }),
+    );
+    expect([url.username, url.pathname]).toEqual(["owner", "/leaf_and_root_test"]);
+  });
+
   it("refuses databases not named *_test and non-local hosts", () => {
     expect(() =>
       resolveTestDatabaseUrl({ TEST_DATABASE_URL: "postgresql://u:p@localhost/leaf_and_root" }),

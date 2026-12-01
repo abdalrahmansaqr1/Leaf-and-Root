@@ -28,6 +28,7 @@ From the **repository root** (commands work in PowerShell and bash). Each step l
 | 2. Database | `docker compose up -d postgres` | Container `leaf-and-root-postgres-1` becomes `healthy` (host port `5434`) |
 | 3. Config | `cp server/.env.example server/.env` | `server/.env` exists (git-ignored) |
 | 4. Migrate | `pnpm --dir server db:deploy` | `3 migrations found` then `All migrations have been successfully applied.` (or `No pending migrations to apply.` on an up-to-date database) |
+| 4b. Runtime role (once) | `docker compose exec postgres psql -U leaf_and_root -d leaf_and_root -c "CREATE ROLE leaf_root_app LOGIN NOSUPERUSER PASSWORD 'leaf_root_app_local' IN ROLE leaf_root_runtime"` | `CREATE ROLE`. The API (`DATABASE_URL`) then connects as this least-privilege role so row-level security applies locally as in production; migrations keep the owner (`MIGRATION_DATABASE_URL`) |
 | 5. Client | `pnpm --dir server prisma:generate` | `Generated Prisma Client (7.10.1)` into `server/src/generated/prisma` |
 | 6. API | `pnpm dev:api` | Log line `Nest application successfully started`; API on `http://localhost:3001` |
 | 7. Web (optional) | `pnpm dev` | React app on `http://localhost:8443`, proxying `/api` to the API |
@@ -50,6 +51,8 @@ Linux/macOS local setup (CI covers Linux for build and tests only).
 - *`failed to connect to the docker API`* → start Docker Desktop, then rerun step 2.
 - *Port 5434 or 3001 already in use* → stop the other process or change `API_PORT` / the compose port mapping.
 - *`Cannot resolve environment variable: DATABASE_URL`* from `prisma` → `server/.env` is missing (step 3) or `DATABASE_URL` is not set.
+- *Warning `Database role "…" is a superuser … row-level security would not protect user data`* → `DATABASE_URL` uses the owner; do step 4b and use the runtime role from `.env.example`. With `NODE_ENV=production` this is a startup error, not a warning.
+- *`password authentication failed for user "leaf_root_app"`* → step 4b has not been run on this database.
 
 ## Configuration (environment variables)
 

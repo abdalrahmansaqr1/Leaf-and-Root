@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { apiClient, registerUser, startTestApp, type TestApp } from "../test/http.js";
+import { readRoleFacts, unsafeRoleReasons } from "./runtime-role.js";
 
 type Json = Record<string, any>;
 
@@ -31,6 +32,12 @@ describe("row-level security on per-user tables", () => {
     bobPlantId = ((await created.json()) as Json).data.plant.id;
   });
   afterAll(() => t.close());
+
+  it("runs the API as a role the boot check accepts: no superuser, BYPASSRLS (own or inherited) or table ownership", async () => {
+    const facts = await readRoleFacts(t.prisma);
+    expect(facts).toMatchObject({ rolsuper: false, rolbypassrls: false, inheritsBypass: false, ownsTables: false });
+    expect(unsafeRoleReasons(facts)).toEqual([]);
+  });
 
   it("runs the API as a non-superuser that RLS applies to", async () => {
     const [row] = await t.prisma.$queryRaw<{ superuser: boolean; member: boolean }[]>`

@@ -7,6 +7,8 @@ import { Logger } from "nestjs-pino";
 import { AppModule } from "./app.module.js";
 import { ApiExceptionFilter } from "./common/api-exception.filter.js";
 import { getEnv } from "./config/env.js";
+import { PrismaService } from "./prisma/prisma.service.js";
+import { checkRuntimeRole } from "./prisma/runtime-role.js";
 import { setupSwagger } from "./swagger.js";
 
 export const API_PREFIX = "api/v1";
@@ -17,6 +19,10 @@ export async function createApp(): Promise<INestApplication> {
 
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
   app.useLogger(app.get(Logger));
+  // A superuser/BYPASSRLS/owner connection would silently disable row-level security.
+  await checkRuntimeRole(app.get(PrismaService), env.NODE_ENV === "production", (message) =>
+    app.get(Logger).warn(message),
+  );
   app.setGlobalPrefix(API_PREFIX);
   // Only an explicitly configured number of proxy hops is trusted for the client IP (rate limits).
   if (env.TRUST_PROXY > 0) app.getHttpAdapter().getInstance().set("trust proxy", env.TRUST_PROXY);

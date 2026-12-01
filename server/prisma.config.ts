@@ -7,6 +7,7 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: env("DATABASE_URL"),
+    // Migrations need the owner; the API's DATABASE_URL is a least-privilege runtime role (DEPLOYMENT.md §7).
+    url: process.env.MIGRATION_DATABASE_URL || env("DATABASE_URL"),
   },
 });

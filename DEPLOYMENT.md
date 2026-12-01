@@ -102,9 +102,11 @@ Never commit real values. `.env*` files are git-ignored and excluded from the Do
 2. **Migrate** from your own computer, against the **direct** URL — this is the only schema step; the app never
    migrates on boot and `prisma migrate dev` must never run against this database:
    ```powershell
-   $env:DATABASE_URL = "<Neon DIRECT url>?sslmode=require"; pnpm --dir server db:deploy
+   $env:MIGRATION_DATABASE_URL = "<Neon DIRECT owner url>?sslmode=require"; pnpm --dir server db:deploy
    ```
-   Then remove the variable from your shell (`Remove-Item Env:DATABASE_URL`).
+   Then remove the variable from your shell (`Remove-Item Env:MIGRATION_DATABASE_URL`). Prisma uses
+   `MIGRATION_DATABASE_URL` when it is set (it wins over `server/.env`, whose own value points at the local
+   database), and `DATABASE_URL` otherwise.
 3. **Render** (free, no card): New → Web Service → connect the GitHub repo → Runtime **Docker**, Dockerfile
    path `server/Dockerfile`, build context `.` (repo root), instance type **Free**, health check path
    `/api/v1/health`. Add the variables from §3. (Or apply `render.yaml` as a Blueprint.)
@@ -124,7 +126,7 @@ domain is optional and would cost money; it is not needed.
 - **New version without schema changes:** push, then trigger a deploy on Render (auto-deploy is off in
   `render.yaml`) and redeploy Vercel if the frontend changed.
 - **With a migration:** (1) back up (create a Neon **branch** of the database — instant and free — or
-  `pg_dump "<direct url>" > backup.sql`); (2) run `db:deploy` with the direct URL; (3) deploy the API.
+  `pg_dump "<direct url>" > backup.sql`); (2) run `db:deploy` with the direct owner URL in `MIGRATION_DATABASE_URL` (§4 step 2); (3) deploy the API.
   Migrations here are additive; deploy the API only after they succeed.
 - **Rollback:** redeploy the previous commit on Render. Prisma migrations are forward-only: if a migration
   must be undone, restore the database from the Neon branch or the dump (never "reset" the database).
@@ -153,7 +155,20 @@ CREATE ROLE leaf_root_app WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWOR
 GRANT leaf_root_runtime TO leaf_root_app;
 ```
 
-Put that role's **pooled** URL in the API's `DATABASE_URL`; keep the owner URL only for `prisma migrate deploy`.
+Put that role's **pooled** URL in the API's `DATABASE_URL`; keep the owner URL only for `prisma migrate deploy`
+(as `MIGRATION_DATABASE_URL`, §4 step 2). The API checks its own role at startup
+([`server/src/prisma/runtime-role.ts`](server/src/prisma/runtime-role.ts)): with `NODE_ENV=production` it
+**refuses to start** if the role is a superuser, has `BYPASSRLS`, is a member of a role that has either (such as
+Neon's `neon_superuser`), or owns the application tables; in other environments it logs a warning. Before
+deploying a build with this check, confirm the production role (read-only, as the owner):
+
+```sql
+SELECT r.rolname, r.rolsuper, r.rolbypassrls,
+       EXISTS (SELECT 1 FROM pg_roles b WHERE b.oid <> r.oid AND (b.rolsuper OR b.rolbypassrls)
+               AND pg_has_role(r.oid, b.oid, 'MEMBER')) AS inherits_bypass,
+       EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = 'public' AND tableowner = r.rolname) AS owns_tables
+FROM pg_roles r WHERE r.rolname = 'leaf_root_app';   -- every column after rolname must be false
+```
 The demo API has used `leaf_root_app` since 2026-12-01.
 
 ## 8. Measuring `TRUST_PROXY`
@@ -166,6 +181,7 @@ IP isolation with two networks, such as Wi-Fi and a phone hotspot, before changi
 
 | Symptom | Likely cause |
 |---|---|
+| App exits at boot: `Database role "…" is a superuser / has BYPASSRLS / … owns application tables` | `DATABASE_URL` uses the owner or a Neon console "admin" role; switch it to the `leaf_root_app` runtime role (§7) |
 | App exits at boot: `Invalid environment configuration … DATABASE_URL` | Missing `sslmode=require` on a remote production URL, or not a `postgresql://` URL |
 | First request takes a long time | Render free instance waking up and/or Neon compute resuming |
 | `403` on every POST from the website | `CORS_ALLOWED_ORIGINS` is not exactly the Vercel origin (scheme + host, no slash) |

@@ -9,7 +9,8 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
  */
 export function resolveTestDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string {
   const explicit = env.TEST_DATABASE_URL;
-  const base = explicit ?? env.DATABASE_URL;
+  // The harness creates and migrates the database, so it needs the owner credential when the two are split.
+  const base = explicit ?? env.MIGRATION_DATABASE_URL ?? env.DATABASE_URL;
   if (!base) throw new Error("Set DATABASE_URL (or TEST_DATABASE_URL) to run integration tests.");
 
   const url = new URL(base);
