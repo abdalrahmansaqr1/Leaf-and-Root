@@ -78,6 +78,14 @@ describe("application foundation", () => {
           "/api/v1/community/posts/{id}",
           "/api/v1/community/posts/{id}/comments",
           "/api/v1/community/posts/{id}/like",
+          "/api/v1/cart",
+          "/api/v1/cart/items",
+          "/api/v1/cart/items/{productId}",
+          "/api/v1/orders",
+          "/api/v1/orders/{id}",
+          "/api/v1/admin/orders",
+          "/api/v1/admin/orders/{id}",
+          "/api/v1/admin/orders/{id}/status",
         ].sort(),
       );
       expect(Object.keys(document.paths["/api/v1/users/me"]!).sort()).toEqual(["get", "patch"]);

@@ -86,3 +86,7 @@ PostgreSQL database) until the work is pushed and CI runs.
 | Admin: blog create/edit; public view | Articles | `/admin/blogs*`, `GET /blogs*` | `blogs.e2e-spec.ts` | **Implemented (provisional publishing rules, P26)** |
 | FR-U25/26/27 | View posts (own and others'), create posts, comment | `/community/posts*` | `community.e2e-spec.ts` (two-user isolation, author-only edit, private-field exposure, validation, pagination, FK integrity) | **Implemented (provisional visibility, P28)** |
 | FR-U28 | Interact with posts | `PUT/DELETE /community/posts/:id/like` | `community.e2e-spec.ts` (idempotency, concurrent duplicates, per-user isolation) | **Provisional**: "like" is an engineering assumption, not an approved interaction type (CM-1) |
+| FR-U22 | Cart add / update / remove | `/cart*` | `orders.e2e-spec.ts` (server totals, price-manipulation attempts, quantity limits incl. concurrency, unavailable products, two-user isolation) | **Implemented (provisional limits P29)** |
+| FR-U23 | Create order | `POST /orders` | `orders.e2e-spec.ts` (snapshots, rollback, concurrent checkout, empty cart, client-total rejection, DB money CHECKs) | **Implemented without payment** (OR-2, OR-3 blocked) |
+| FR-U24 | View and track orders | `GET /orders*` | `orders.e2e-spec.ts` (ownership 404, tracking after admin changes) | **Implemented** |
+| Admin: manage orders, update status | `/admin/orders*` | `orders.e2e-spec.ts`, `order-status.spec.ts` (403, filters, valid/invalid/concurrent transitions) | **Implemented with provisional transitions** (OR-1) |

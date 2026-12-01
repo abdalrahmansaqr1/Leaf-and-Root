@@ -179,6 +179,48 @@ Bodies are strict (`authorId`, counts, ids → 422). Missing, malformed or unkno
 | `PUT /community/posts/:id/like` | **provisional "like" interaction**; idempotent (composite primary key, one like per user) · 204 · 404 |
 | `DELETE /community/posts/:id/like` | idempotent · 204 · 404 |
 
+## Cart (Wave C)
+
+Authenticated; the cart is always the session user's (another user's lines are invisible and unreachable).
+Prices and totals are **computed by the server** from current products; bodies accept only `productId` and
+`quantity` (any price, total or user field → 422). Limits (provisional P29): 1–99 units per line (DB CHECK),
+50 distinct products per cart.
+
+`Cart`: `{ items: [{ product: { id, name, priceCents }, quantity, available, lineTotalCents }], currency, itemCount, subtotalCents, hasUnavailableItems }`.
+A product deactivated after it was added stays in the cart with `available: false` and is excluded from
+`itemCount`/`subtotalCents`.
+
+| Method & path | Notes |
+|---|---|
+| `GET /cart` | 200 `{ data: { cart } }` |
+| `POST /cart/items` | `{ productId, quantity? = 1 }` adds to the existing quantity (atomic) · 200 · 404 missing/inactive product · 409 `CART_QUANTITY_LIMIT` / `CART_FULL` · 422 |
+| `PATCH /cart/items/:productId` | `{ quantity }` sets the quantity · 200 · 404 not in your cart · 422 |
+| `DELETE /cart/items/:productId` | idempotent · 200 with the updated cart |
+
+## Orders (Wave C, provisional — no payment)
+
+**No payment is processed and no status means "paid".** `PLACED` means the order was recorded. No shipping,
+tax, payment provider, stock reservation or customer cancellation (OR-1…OR-4).
+
+`POST /orders` takes **no input** (`{}` or no body; anything else → 422). In one transaction it claims the
+caller's cart rows, re-reads products, refuses with `409 PRODUCT_UNAVAILABLE` (`details.productIds`) if any is
+inactive or `409 CART_EMPTY` if the cart is empty (the cart is left unchanged on any failure), snapshots each
+line's product name and unit price, computes `totalCents`, and empties the cart. Concurrent checkouts of one
+cart create exactly one order (the others get `409 CART_EMPTY`).
+
+`Order`: `{ id, status, currency, totalCents, lineCount, createdAt, updatedAt, items? }`; detail adds
+`items: [{ productId, productName, unitPriceCents, quantity, lineTotalCents }]` (snapshots; later catalogue
+edits never change them). Admin views add `user: { id, name, email }`. Orders are never deleted.
+
+| Method & path | Access | Notes |
+|---|---|---|
+| `POST /orders` | user | 201 `{ data: { order } }` · 409 · 422 |
+| `GET /orders` | user | own orders only, newest first, paginated |
+| `GET /orders/:id` | user | own only; others' / missing / malformed → identical 404 |
+| `GET /admin/orders` | admin | all orders; filters `status`, `userId` |
+| `GET /admin/orders/:id` | admin | with buyer |
+| `PATCH /admin/orders/:id/status` | admin | `{ status }` under the **provisional** table PLACED→PROCESSING\|CANCELLED, PROCESSING→SHIPPED\|CANCELLED, SHIPPED→DELIVERED; otherwise 409 `INVALID_STATUS_TRANSITION`; a concurrent conflicting change → 409 `STATUS_CHANGED` |
+
 ## Compatibility notes for clients
 
 - The web app calls these through the Vite proxy (`/api` → `localhost:3001`), same-origin, so cookies just work.
