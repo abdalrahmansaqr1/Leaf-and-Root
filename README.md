@@ -9,7 +9,7 @@ frontend and the first slice of the NestJS backend.
 > (categories, products), blogs, community posts/comments/likes, a cart, orders **without payment**, and
 > in-app notifications. **AI analysis, chatbot, IoT monitoring and plant-care reminders have no backend**,
 > and **no frontend screen uses any API beyond login/sign-up**. The newest backend work (Waves A–E) is
-> committed locally on `development` and **not yet pushed or CI-verified**.
+> on fork `development` (head `2a8056b`) and **CI-verified** (run 46569118248); the upstream PR is a draft.
 
 ## What exists today
 
@@ -18,7 +18,7 @@ frontend and the first slice of the NestJS backend.
 | Frontend (`src/`) | Prototype, mostly static | Home, About, Plant Care & AI (+ identify/health/care/monitoring), Marketplace, Community, Blogs, Help/Privacy/Terms. Content comes from static data in `src/data/siteData.ts`. |
 | Frontend ↔ backend | Login and sign-up only | `src/pages/AuthPages.tsx` calls `POST /api/v1/auth/login` and `/register`. The UI has no logout, profile or session-aware screens. `PlantCareAiPage.tsx` calls `POST /api/photo-submissions`, which **does not exist** on the backend. |
 | Backend (`server/`) | See module status below | NestJS 12, Prisma 7, PostgreSQL 17, REST under `/api/v1`, Swagger at `/api/docs`. |
-| CI | Green on the fork's `development` at `fc09ce8` (run 45323131949; the three earlier fork PRs were merged there on 2026-11-24). Waves A–E are local commits on top, **not yet run in CI**. Upstream `main` has none of the backend work | GitHub Actions: build/typecheck/unit job and a PostgreSQL integration-test job. See [server/docs/architecture.md](server/docs/architecture.md#ci-github-actions). |
+| CI | Green on the fork's `development` at `fc09ce8` (run 45323131949; the three earlier fork PRs were merged there on 2026-11-24). Waves A–E pushed on 2026-12-01 (head `2a8056b`): CI run [46569118248](https://github.com/abdalrahmansaqr1/Leaf-and-Root/actions/runs/46569118248) **passed** (87 unit, 249 integration). Upstream `main` has none of the backend work | GitHub Actions: build/typecheck/unit job and a PostgreSQL integration-test job. See [server/docs/architecture.md](server/docs/architecture.md#ci-github-actions). |
 
 ### Module status
 

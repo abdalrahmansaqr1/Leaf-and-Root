@@ -114,7 +114,7 @@ pnpm check                    # from the repo root: generate, unit, typecheck (w
 Expected results on 2026-12-01 (local, after Waves A–E): unit **87 passed** (10 files), integration
 **249 passed** (11 files), `pnpm check` exit code 0; the integration suite also passed (249/249) against a
 brand-new database with all 7 migrations applied, and `prisma migrate diff` from that database to the
-schema was empty. These commits have **not** run in CI yet. Historical: `fc09ce8` (CI run 45323131949) and
+schema was empty. GitHub Actions run [46569118248](https://github.com/abdalrahmansaqr1/Leaf-and-Root/actions/runs/46569118248) on `2a8056b` passed with the same counts (87 / 249). Historical: `fc09ce8` (CI run 45323131949) and
 `fa734fc` had 79 unit / 114 integration; the foundation-only run had 30 / 51.
 
 `test:e2e` creates and migrates a separate `<name>_test` database automatically; the harness refuses any

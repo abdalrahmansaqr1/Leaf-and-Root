@@ -82,7 +82,7 @@ Fetch-Metadata CSRF check (403) unless the origin is allowlisted.
 ## 5. Waves A–D review (2026-12-01)
 
 Scope: admin authorization, catalogue, blogs, community, cart, orders, notifications. Evidence is the local
-unit and PostgreSQL integration suites ([server README](../README.md#tests)); CI has not yet run these commits.
+unit and PostgreSQL integration suites ([server README](../README.md#tests)); CI run [46569118248](https://github.com/abdalrahmansaqr1/Leaf-and-Root/actions/runs/46569118248) on `2a8056b` passed.
 
 | Area | Control | Verified by |
 |---|---|---|

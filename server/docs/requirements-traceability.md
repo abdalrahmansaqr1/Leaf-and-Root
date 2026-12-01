@@ -99,4 +99,4 @@ PostgreSQL database) until the work is pushed and CI runs.
 
 Evidence for section E (2026-12-01, local only): `pnpm check` exit 0; unit 87/87 (10 files); integration
 249/249 (11 files) against the isolated `_test` database **and** against a freshly created database with all
-7 migrations applied; `prisma migrate diff` (fresh database → schema) empty. Not yet run in GitHub Actions.
+7 migrations applied; `prisma migrate diff` (fresh database → schema) empty. GitHub Actions run [46569118248](https://github.com/abdalrahmansaqr1/Leaf-and-Root/actions/runs/46569118248) on `2a8056b`: passed (87 unit, 249 integration).

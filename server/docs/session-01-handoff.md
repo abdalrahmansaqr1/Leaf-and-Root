@@ -10,15 +10,15 @@ details: [architecture](architecture.md), [API contracts](api-contracts.md),
 
 | Item | State |
 |---|---|
-| Branch | Local `development`, five new local commits on top of `fc09ce8` (Waves A–E). **Not pushed**: pushing fork `development` updates the open upstream PR, so it waits for the owner's approval. No new branches or PRs were created |
+| Branch | Fork `development` at `2a8056b` (five commits on top of `fc09ce8`, pushed 2026-12-01 as a fast-forward). Upstream PR 1 was converted to **draft** before the push. No new branches or PRs were created |
 | Implemented | Admin authorization + read-only user list; categories and products; blogs; community posts/comments/likes; cart; orders without payment + admin order management; in-app notifications; loopback-only dev PostgreSQL; CORS `PUT` fix |
 | Provisional | Everything listed as P21–P32, C-*, CM-*, OR-*, N-* in [decisions](assumptions-and-pending-decisions.md) |
 | Blocked | Plant delete (PM-6); admin creation/promotion (C-5); payment, shipping, stock (OR-2…OR-4); reminders (N-2); AI photo analysis and chatbot (AI-1); IoT monitoring (IOT-1); care tasks (CARE-1) |
-| Evidence (local) | `pnpm check` exit 0; unit 87/87; integration 249/249 on the `_test` DB and on a fresh DB with all 7 migrations; migration drift check empty. **No CI run yet** for these commits |
+| Evidence (local) | `pnpm check` exit 0; unit 87/87; integration 249/249 on the `_test` DB and on a fresh DB with all 7 migrations; migration drift check empty. CI run [46569118248](https://github.com/abdalrahmansaqr1/Leaf-and-Root/actions/runs/46569118248) on `2a8056b` passed (87 unit, 249 integration) |
 | Previous state | Fork PRs 1–3 merged into fork `development` on 2026-11-24; CI run 45323131949 on `fc09ce8` passed; upstream `main` has none of the backend work |
 
-Next steps: (1) owner reviews the local commits and approves the push to fork `development` (this updates
-the upstream PR and starts CI); (2) product owner answers C-5, OR-1…OR-4, CM-1…CM-3, N-1/N-2, PM-6;
+Next steps: (1) owner reviews the pushed commits and decides when to mark upstream PR 1 ready for review;
+(2) product owner answers C-5, OR-1…OR-4, CM-1…CM-3, N-1/N-2, PM-6;
 (3) AI and IoT teams supply contracts/sample payloads (AI-1, IOT-1); (4) frontend/Flutter teams integrate
 the new endpoints (OpenAPI at `/api/docs-json`).
 
