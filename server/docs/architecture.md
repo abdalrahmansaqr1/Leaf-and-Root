@@ -12,7 +12,8 @@ AppModule
 ├─ PrismaModule (global)          the only database access point
 ├─ AuthModule                     register · login · logout · me · SessionAuthGuard
 ├─ UsersModule  ──imports──▶ AuthModule   profile read/update · admin: read-only user list
-├─ PlantsModule ──imports──▶ AuthModule   plants: create · list · view · update (no delete)
+├─ PlantsModule ──imports──▶ AuthModule   plants: CRUD (soft delete + restore)
+├─ CareModule                             manual care tasks for own plants
 ├─ CatalogModule                          public categories/products · admin catalogue CRUD
 ├─ BlogsModule                            public published articles · admin authoring
 ├─ CommunityModule ──▶ NotificationsModule   posts · comments · provisional likes
@@ -103,7 +104,9 @@ in code and covered by integration tests:
 - No role bypass: an `ADMIN` gets the same 404 for other users' plants.
 - The foreign key `Plant.userId → User.id` is `ON DELETE RESTRICT`: a user who owns plants cannot be deleted
   until an account-deletion and retention policy is approved (D7). No user-deletion endpoint exists today.
-- No `DELETE /plants/:id` exists (PM-6). The field set and limits are provisional engineering assumptions;
+- `DELETE /plants/:id` is a **provisional soft delete** (`deletedAt`), restorable with `POST /plants/:id/restore`;
+  every plant and care-task query includes `deletedAt IS NULL` via the shared `ownedPlantWhere()` (PM-6).
+  The field set and limits are provisional engineering assumptions;
   see [04-plant-management-decision-review.md](04-plant-management-decision-review.md).
 
 ## Security controls
@@ -149,7 +152,7 @@ there is no floating-point arithmetic on prices or totals.
 Emails are lower-cased and trimmed before storage, so uniqueness is case-insensitive.
 
 `Plant` is a **provisional** model: the field set and the length limits are engineering assumptions, not
-product-owner-approved requirements. There is no `deletedAt` (soft deletion is not approved), the `notes`
+product-owner-approved requirements. `deletedAt` implements the provisional soft delete (no purge), the `notes`
 limit is enforced by validation rather than the column type, and `Plant.userId` uses `ON DELETE RESTRICT`
 (not `CASCADE`) until an account-deletion and retention policy exists. Relationships: one `User` has many
 `Session`s (deleted with the user) and many `Plant`s (they block deleting the user).

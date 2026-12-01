@@ -17,7 +17,7 @@ Base path `/api/v1`. The authoritative, machine-readable contract is the OpenAPI
 - All paths below are relative to `/api/v1`. Implemented: health, auth, profile and plants (below), plus
   admin users, catalogue, blogs, community, cart, orders and notifications (sections further down). The
   exact path inventory is asserted against `/api/docs-json` by `app.e2e-spec.ts` (2026-12-01). There is
-  **no `DELETE /plants/:id`** and no care-task, photo, chatbot, AI or IoT endpoint.
+  plant deletion is a provisional soft delete; there is no photo, chatbot-answer, AI or IoT functionality.
 
 `User` (public): `{ id, email, name, createdAt, updatedAt }`. `role` and `passwordHash` never appear.
 
@@ -97,7 +97,18 @@ Partial update; at least one of `name`, `species`, `location`, `notes` (an empty
 clears `species`, `location` or `notes`; `name` cannot be null or blank. Unspecified fields are untouched
 and `updatedAt` advances. `200 { data: { plant } }` · `401` · `404` · `422`.
 
-Not available: `DELETE /plants/:id` (hard vs soft deletion, PM-6, is not approved).
+### `DELETE /plants/:id` — provisional soft delete (PM-6)
+Sets `deletedAt`; the plant and its care tasks disappear from every route (including `PATCH`, care tasks and
+`GET /care-tasks`) but nothing is destroyed. `204` · a second delete, someone else's plant, a missing or a
+malformed id → identical `404`. No automatic purge or hard delete exists.
+
+### `GET /plants?deleted=true`
+Lists the caller's soft-deleted plants (each with `deletedAt`), most recently deleted first, so they can be
+restored. `deleted` accepts only `true`.
+
+### `POST /plants/:id/restore`
+Clears `deletedAt` (care tasks reappear unchanged). Idempotent: restoring an active plant returns it.
+`200 { data: { plant } }` · `404` for others' plants, missing or malformed ids.
 
 ## Plant care tasks (provisional, manual only)
 

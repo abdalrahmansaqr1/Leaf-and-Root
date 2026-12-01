@@ -5,7 +5,7 @@ keep routines, and browse a community and a small marketplace. This repository h
 frontend and the first slice of the NestJS backend.
 
 > **Honest status (2026-12-01):** the frontend is mostly a static prototype. The backend implements
-> accounts, a provisional plant subset (no delete), minimal admin authorization, a catalogue
+> accounts, provisional plant management (incl. reversible soft delete) and manual care tasks, minimal admin authorization, a catalogue
 > (categories, products), blogs, community posts/comments/likes, a cart, orders **without payment**, and
 > in-app notifications. **AI analysis, chatbot, IoT monitoring and plant-care reminders have no backend**,
 > and **no frontend screen uses any API beyond login/sign-up**. The newest backend work (Waves A–E) is
@@ -28,7 +28,8 @@ frontend and the first slice of the NestJS backend.
 | User profile (`/users/me`, name only) | **Completed** |
 | Health check (`GET /health`) | **Completed** |
 | Plant management: add, list, view, edit | **Implemented, provisional** – fields and limits are engineering assumptions; merged into fork `development`, CI green |
-| Plant deletion | **Blocked** – hard vs soft delete not approved ([PM-6](server/docs/assumptions-and-pending-decisions.md)); no endpoint exists |
+| Plant deletion | **Provisional** – reversible soft delete + restore; hard deletion/retention still pending ([PM-6](server/docs/assumptions-and-pending-decisions.md)) |
+| Plant care tasks (manual, with completion history) | **Implemented, provisional** – no recurrence, reminders or AI advice |
 | Admin authorization (`/admin/*`, read-only user list) | **Implemented, minimal** – role checked per request; no admin creation/promotion API (pending C-5) |
 | Catalogue: categories, products (public browse + admin CRUD) | **Implemented, provisional** – integer prices, one currency, no stock/images |
 | Blogs (admin authoring, public published articles) | **Implemented, provisional** |

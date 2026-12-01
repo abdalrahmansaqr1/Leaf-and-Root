@@ -35,7 +35,7 @@ model User {
 
 /// A plant owned by exactly one user. Field set is a provisional engineering assumption, not a
 /// product-owner-approved requirement (see server/docs/04-plant-management-decision-review.md).
-/// No `deletedAt`: deletion semantics (hard vs soft) are not approved yet (PM-6).
+/// Deletion is a PROVISIONAL reversible soft delete (`deletedAt`), pending product approval of PM-6.
 model Plant {
   id        String   @id @default(uuid()) @db.Uuid
   userId    String   @db.Uuid
@@ -45,12 +45,16 @@ model Plant {
   notes     String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  /// Set by DELETE /plants/:id, cleared by restore. Soft-deleted plants (and their care tasks) are
+  /// hidden but kept; no automatic purge exists.
+  deletedAt DateTime?
   /// Restrict, not Cascade: removing a user must not silently destroy their plants until an
   /// account-deletion and retention policy is approved (D7).
   user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
   careTasks CareTask[]
 
   @@index([userId, createdAt])
+  @@index([userId, deletedAt])
 }
 
 /// Provisional task categories (engineering assumption, CARE-1). OTHER covers anything else.

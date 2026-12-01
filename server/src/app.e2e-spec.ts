@@ -90,6 +90,7 @@ describe("application foundation", () => {
           "/api/v1/notifications/{id}/read",
           "/api/v1/notifications/read-all",
           "/api/v1/care-tasks",
+          "/api/v1/plants/{id}/restore",
           "/api/v1/plants/{plantId}/care-tasks",
           "/api/v1/plants/{plantId}/care-tasks/{taskId}",
           "/api/v1/plants/{plantId}/care-tasks/{taskId}/complete",
