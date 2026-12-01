@@ -211,17 +211,22 @@ are open questions for the product owner, not requirements.
 
 ## Deployment prerequisites
 
-No deployment has been performed or configured. Facts about the current code that any deployment must
-account for (hosting choice and topology are decision D11):
+**Deployment-ready, not deployed.** The chosen zero-cost topology (Vercel Hobby → same-origin `/api` rewrite →
+Render Free Docker service → Neon Free PostgreSQL) and the full procedure are in
+[DEPLOYMENT.md](../../DEPLOYMENT.md). Facts about the code that any deployment must account for:
 
-- **No Dockerfile or deployment manifest** exists for the API; only `compose.yaml` for local PostgreSQL.
+- **Container**: `server/Dockerfile` (multi-stage, production dependencies only, non-root, healthcheck,
+  `UV_THREADPOOL_SIZE=2`); built and smoke-tested locally against a fresh database (37/37 checks).
 - **Migrations are a separate step**: the app does not migrate on boot. Run `pnpm --dir server db:deploy`
   against the target database before starting a new version.
 - **Required environment**: `DATABASE_URL`; set `NODE_ENV=production` (Secure cookie, Swagger off by
   default), an explicit `CORS_ALLOWED_ORIGINS` if a browser app on another origin calls the API, and review `LOG_LEVEL`.
-- **HTTPS**: the `Secure` cookie requires HTTPS end to end; this was not exercised in testing.
-- **Reverse proxy**: `trust proxy` is not configured, so behind a proxy every client appears with the proxy's
-  IP and the per-IP rate limit would apply to everyone together.
+- **HTTPS**: the `Secure` cookie requires HTTPS end to end; the platforms provide it, but this was not
+  exercised live. A remote production `DATABASE_URL` must use `sslmode=require` (enforced at boot).
+- **Reverse proxy**: `TRUST_PROXY` (default `0`) sets how many proxy hops are trusted for the client IP. With
+  `0`, every client behind a proxy shares the proxy's IP for rate limits; the right value must be measured
+  after deployment (DEPLOYMENT.md §7). Spoofed `X-Forwarded-For` is ignored at `0` (tested).
+- **Port and pool**: `PORT` (set by the host) wins over `API_PORT`; `DATABASE_POOL_MAX` caps connections.
 - **Rate-limit counters are in memory** and per process; multiple instances would not share them.
 - **Database**: PostgreSQL 17 is what was tested; backups, connection limits and credentials management are open.
 - **Hashing cost**: about 64 MiB of memory per concurrent password hash; size the host accordingly.

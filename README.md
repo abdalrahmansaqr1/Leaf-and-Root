@@ -102,6 +102,8 @@ Full backend setup, environment variables, migrations and troubleshooting: [serv
 | Topic | Canonical document |
 |---|---|
 | Backend setup, env vars, migrations, tests, layout | [server/README.md](server/README.md) |
+| Zero-cost deployment (Vercel Hobby + Render Free + Neon Free); deployment-ready, **not deployed** | [DEPLOYMENT.md](DEPLOYMENT.md) |
+| AI and IoT integration contracts (proposal) | [server/docs/ai-iot-integration-contracts.md](server/docs/ai-iot-integration-contracts.md) |
 | Architecture, auth/session flow, ownership, security controls, data model, CI, deployment prerequisites, AI/IoT boundaries | [server/docs/architecture.md](server/docs/architecture.md) |
 | Endpoints and error contract (Swagger is the machine-readable source) | [server/docs/api-contracts.md](server/docs/api-contracts.md) |
 | Security review and known risks | [server/docs/02-security-review.md](server/docs/02-security-review.md) |

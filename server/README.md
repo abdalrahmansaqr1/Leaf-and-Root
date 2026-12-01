@@ -61,8 +61,11 @@ git-ignored; the example holds the local-development database credentials from `
 | Variable | Default | Purpose |
 |---|---|---|
 | `DATABASE_URL` | required | PostgreSQL connection string (`postgres://` or `postgresql://`) |
-| `API_PORT` | `3001` | Listen port |
-| `NODE_ENV` | `development` | `development`, `test` or `production`. `production` marks the session cookie `Secure` and turns Swagger off by default |
+| `API_PORT` | `3001` | Listen port (local) |
+| `PORT` | unset | Set by hosting platforms (Render); wins over `API_PORT` |
+| `TRUST_PROXY` | `0` | Trusted reverse-proxy hops for the client IP (0–5). `0` ignores `X-Forwarded-For`; set only the measured value |
+| `DATABASE_POOL_MAX` | `10` | Max PostgreSQL connections per process (1–50; use `5` on free tiers) |
+| `NODE_ENV` | `development` | `development`, `test` or `production`. `production` marks the session cookie `Secure`, turns Swagger off by default, and requires `sslmode=require` (or `verify-full`) for a non-local `DATABASE_URL` |
 | `LOG_LEVEL` | `info` | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent` |
 | `SESSION_TTL_DAYS` | `30` | Session lifetime in days (1–365), absolute |
 | `AUTH_RATE_LIMIT_IP` | `20` | Register/login attempts per client IP per 15 min (1–10000) |
@@ -152,6 +155,8 @@ docs/          architecture, API contracts, decisions, traceability, handoffs
 | Topic | Document |
 |---|---|
 | Architecture, auth/session flow, ownership, security controls, data model, CI, deployment prerequisites, AI/IoT boundaries | [docs/architecture.md](docs/architecture.md) |
+| Zero-cost deployment (Vercel + Render + Neon), Docker image, smoke test | [../DEPLOYMENT.md](../DEPLOYMENT.md) |
+| AI and IoT contracts needed from those teams | [docs/ai-iot-integration-contracts.md](docs/ai-iot-integration-contracts.md) |
 | Endpoints and error contract | [docs/api-contracts.md](docs/api-contracts.md) |
 | Security review and known risks | [docs/02-security-review.md](docs/02-security-review.md) |
 | Assumptions and pending decisions (D1–D16, PM-*) | [docs/assumptions-and-pending-decisions.md](docs/assumptions-and-pending-decisions.md) |

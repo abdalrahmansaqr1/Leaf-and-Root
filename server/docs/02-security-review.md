@@ -122,3 +122,14 @@ N-3), admin promotion policy and audit trail (C-5). Admin actions are not audit-
   rotation could keep guessing). **Fixed:** a second fixed window of 5 attempts per 15 minutes keyed on the
   session-token hash; `auth-hardening.e2e-spec.ts` shows `403×5` then `429` with the IP limit raised to 1000.
 - Still open: audit-log retention period, user-management actions (none exist), moderation (CM-2).
+
+## 8. Deployment configuration hardening (2026-12-02)
+
+- `TRUST_PROXY` (default `0`): client IPs come from `X-Forwarded-For` only for an explicit, bounded number of
+  hops; at `0` a forged header cannot dodge or poison rate limits (tested in `deployment-routing.e2e-spec.ts`).
+- Production boot refuses a remote `DATABASE_URL` without `sslmode=require`/`verify-full`; validation errors
+  name the key, never the value (unit-tested).
+- Same-origin rewrite verified locally: host-only `HttpOnly` cookie survives the proxy, logout clears it, and
+  cross-site or unlisted origins still get `403`. CORS stays an explicit allowlist (no wildcard added).
+- Container: non-root user, production dependencies only, no `.env*` in the build context.
+- Remaining (not testable here): live HTTPS behaviour, the real proxy hop count, provider free-tier limits.
