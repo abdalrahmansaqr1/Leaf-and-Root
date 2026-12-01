@@ -1,7 +1,7 @@
 import { Injectable, OnModuleDestroy } from "@nestjs/common";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { getEnv } from "../config/env.js";
-import { PrismaClient } from "../generated/prisma/client.js";
+import { type Prisma, PrismaClient } from "../generated/prisma/client.js";
 import { requestTransaction } from "./request-context.js";
 
 async function inOrder(operations: readonly PromiseLike<unknown>[]): Promise<unknown[]> {
@@ -32,6 +32,21 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
         }
         return Reflect.get(target, property, receiver);
       },
+    });
+  }
+
+  /**
+   * Runs `fn` in its own transaction with `app.rls = 'system'`: the only way code outside a user request
+   * (guards, the rate limiter, admin/auth routes, scripts) can see across users now that RLS fails closed.
+   * Refused inside a request transaction, so a user request can never escalate itself to system.
+   */
+  runAsSystem<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    if (requestTransaction.getStore()) {
+      return Promise.reject(new Error("runAsSystem cannot run inside a request transaction"));
+    }
+    return this.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT set_config('app.rls', 'system', true), set_config('app.user_id', '', true)`;
+      return requestTransaction.run(tx, () => fn(tx));
     });
   }
 

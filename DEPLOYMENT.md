@@ -128,6 +128,10 @@ domain is optional and would cost money; it is not needed.
 - **With a migration:** (1) back up (create a Neon **branch** of the database — instant and free — or
   `pg_dump "<direct url>" > backup.sql`); (2) run `db:deploy` with the direct owner URL in `MIGRATION_DATABASE_URL` (§4 step 2); (3) deploy the API.
   Migrations here are additive; deploy the API only after they succeed.
+  **Exception, `20261204010000_rls_fail_closed`:** deploy the API **first**, then migrate. Older API builds
+  rely on "no context = RLS off" and would be refused (guards, admin and auth routes) once it is applied;
+  the new build sets an explicit context and works with the database before and after the migration.
+  Rolling the API back past this commit therefore needs the database restored too.
 - **Rollback:** redeploy the previous commit on Render. Prisma migrations are forward-only: if a migration
   must be undone, restore the database from the Neon branch or the dump (never "reset" the database).
 
@@ -147,7 +151,9 @@ reload (session persists), log out; and that `https://<service>.onrender.com/api
 Migrations run as the database **owner**. The API must connect as a separate LOGIN role that is only a member
 of `leaf_root_runtime` (created by migration `20261203030000_runtime_role_and_rls`): DML on application tables,
 read+insert on `AuditLog`, nothing on `_prisma_migrations`, no DDL. Row-level security on the per-user tables
-is enforced for every authenticated request. On Neon, create the role with SQL as the owner (not the
+is enforced for every authenticated request, and it **fails closed**: a query without an explicit context
+(`app.rls = 'on'` for a user request, `'system'` for trusted paths via `PrismaService.runAsSystem`) sees no
+private rows and cannot write. Any new script or background job must use `runAsSystem` deliberately. On Neon, create the role with SQL as the owner (not the
 console's "admin" option, which joins `neon_superuser` and bypasses RLS):
 
 ```sql

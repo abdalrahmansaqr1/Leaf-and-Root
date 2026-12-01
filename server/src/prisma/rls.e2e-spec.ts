@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { apiClient, registerUser, startTestApp, type TestApp } from "../test/http.js";
+import { PrismaService } from "./prisma.service.js";
+import { requestTransaction } from "./request-context.js";
 import { readRoleFacts, unsafeRoleReasons } from "./runtime-role.js";
 
 type Json = Record<string, any>;
@@ -109,6 +111,42 @@ describe("row-level security on per-user tables", () => {
   it("an anonymous request context sees no private rows at all", async () => {
     expect(await asUser("", (tx) => tx.plant.count())).toBe(0);
     expect(await asUser("", (tx) => tx.session.count())).toBe(0);
+  });
+
+  it("fails closed: with no security context the runtime role sees no private rows and writes nothing (W1)", async () => {
+    const raw = t.app.get(PrismaService); // the API's own client, outside any request or system context
+    expect(await t.prisma.plant.count({ where: { id: bobPlantId } })).toBe(1); // the row exists
+    expect(await raw.plant.count()).toBe(0);
+    expect(await raw.session.count()).toBe(0);
+    expect(await raw.order.count()).toBe(0);
+    expect(await raw.cartItem.count()).toBe(0);
+    expect(await raw.notification.count()).toBe(0);
+    expect(await raw.careTask.count()).toBe(0);
+    expect(await raw.auditLog.count()).toBe(0);
+    expect(await raw.rateLimitBucket.count()).toBe(0);
+    await expect(raw.plant.create({ data: { name: "Context-less", userId: bob.id } })).rejects.toThrow(/row-level security|violates/i);
+    await expect(raw.category.create({ data: { name: `no-context-${Date.now()}` } })).rejects.toThrow(/row-level security|violates/i);
+    expect((await raw.user.updateMany({ where: { id: bob.id }, data: { name: "Renamed" } })).count).toBe(0);
+    expect((await t.prisma.user.findUniqueOrThrow({ where: { id: bob.id } })).name).toBe("Bob RLS");
+  });
+
+  it("treats any app.rls value other than 'on' or 'system' as no context (the old 'off' included)", async () => {
+    const raw = t.app.get(PrismaService);
+    for (const value of ["off", "", "ON", "system "]) {
+      const seen = await raw.$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT set_config('app.rls', ${value}, true), set_config('app.user_id', ${bob.id}, true)`;
+        return tx.plant.count({ where: { id: bobPlantId } });
+      });
+      expect(seen, `app.rls = ${JSON.stringify(value)}`).toBe(0);
+    }
+  });
+
+  it("only runAsSystem opens the trusted context, and a request transaction cannot escalate to it", async () => {
+    const raw = t.app.get(PrismaService);
+    expect(await raw.runAsSystem((tx) => tx.plant.count({ where: { id: bobPlantId } }))).toBe(1);
+    await expect(
+      raw.$transaction((tx) => requestTransaction.run(tx, () => raw.runAsSystem((inner) => inner.plant.count()))),
+    ).rejects.toThrow(/inside a request transaction/);
   });
 
   it("denies the runtime role DDL, the migration ledger and audit tampering", async () => {

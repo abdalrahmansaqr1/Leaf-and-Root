@@ -120,10 +120,13 @@ export class AuthService {
   /** Resolves a token to its unexpired session. The token hash never leaves this service. */
   async authenticate(token: string | undefined): Promise<{ user: PublicUser; sessionId: string }> {
     if (!token) throw new UnauthorizedException();
-    const session = await this.prisma.session.findFirst({
-      where: { tokenHash: hashSessionToken(token), expiresAt: { gt: new Date() } },
-      select: { id: true, user: { select: publicUserSelect } },
-    });
+    // Runs in SessionAuthGuard, before any request context exists: the token's owner is not known yet.
+    const session = await this.prisma.runAsSystem((tx) =>
+      tx.session.findFirst({
+        where: { tokenHash: hashSessionToken(token), expiresAt: { gt: new Date() } },
+        select: { id: true, user: { select: publicUserSelect } },
+      }),
+    );
     if (!session) throw new UnauthorizedException();
     return { user: session.user, sessionId: session.id };
   }

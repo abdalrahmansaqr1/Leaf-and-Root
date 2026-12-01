@@ -14,7 +14,9 @@ export class AdminGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest & { rlsBypass?: boolean }>();
     const { auth } = request;
-    const user = await this.prisma.user.findUnique({ where: { id: auth.user.id }, select: { role: true } });
+    const user = await this.prisma.runAsSystem((tx) =>
+      tx.user.findUnique({ where: { id: auth.user.id }, select: { role: true } }),
+    );
     if (user?.role !== "ADMIN") throw new ForbiddenException("Administrator access required");
     // Admin routes work across users by design; row-level security is for per-user requests.
     request.rlsBypass = true;

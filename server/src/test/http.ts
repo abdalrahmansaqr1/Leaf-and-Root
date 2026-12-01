@@ -14,16 +14,45 @@ export type TestApp = {
 
 export async function startTestApp(): Promise<TestApp> {
   const app = await createApp();
+  const prisma = asOperator(app.get(PrismaService));
   // Rate-limit counters live in PostgreSQL; each test app starts with empty windows, as a fresh
   // process would with in-memory counters. Test database only (enforced by resolveTestDatabaseUrl).
-  await app.get(PrismaService).$executeRaw`DELETE FROM "RateLimitBucket"`;
+  await prisma.$executeRaw`DELETE FROM "RateLimitBucket"`;
   await app.listen(0, "127.0.0.1");
   return {
     app,
     baseUrl: await app.getUrl(),
-    prisma: app.get(PrismaService),
+    prisma,
     close: () => app.close(),
   };
+}
+
+/**
+ * Fixtures and assertions act as a trusted operator: each call runs in its own `app.rls = 'system'`
+ * transaction, because RLS fails closed without a context. It is still the least-privilege runtime role,
+ * so grant/DDL/append-only tests keep their meaning. For the raw, context-less client use
+ * `t.app.get(PrismaService)`.
+ */
+function asOperator(prisma: PrismaService): PrismaService {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic delegate access
+  const run = (call: (tx: any) => unknown) => prisma.runAsSystem(async (tx) => call(tx));
+  return new Proxy(prisma, {
+    get(target, property, receiver) {
+      const value = Reflect.get(target, property, receiver);
+      if (typeof property !== "string" || property === "runAsSystem") return value;
+      if (property === "$transaction") return (fn: (tx: unknown) => unknown) => run((tx) => fn(tx));
+      if (typeof value === "function") return (...args: unknown[]) => run((tx) => tx[property](...args));
+      if (value && typeof value === "object") {
+        return new Proxy(value, {
+          get: (delegate, op) =>
+            typeof op === "string" && typeof delegate[op] === "function"
+              ? (...args: unknown[]) => run((tx) => tx[property][op](...args))
+              : delegate[op],
+        });
+      }
+      return value;
+    },
+  });
 }
 
 export function uniqueEmail(prefix = "user"): string {

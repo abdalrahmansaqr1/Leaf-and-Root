@@ -36,10 +36,10 @@ import { UsersModule } from "./users/users.module.js";
         throttlers: [
           { ttl: minutes(1), limit: 100 },
           ...authThrottlers(getEnv(), async (tokenHash) => {
-            const session = await prisma.session.findFirst({
-              where: { tokenHash, expiresAt: { gt: new Date() } },
-              select: { userId: true },
-            });
+            // The throttler guard runs before any request context exists.
+            const session = await prisma.runAsSystem((tx) =>
+              tx.session.findFirst({ where: { tokenHash, expiresAt: { gt: new Date() } }, select: { userId: true } }),
+            );
             return session?.userId;
           }),
         ],

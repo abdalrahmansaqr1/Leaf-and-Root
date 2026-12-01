@@ -27,19 +27,20 @@ export class PostgresThrottlerStorage implements ThrottlerStorage {
     if (throttlerName === "default") {
       return this.memory.increment(key, ttl, limit, blockDuration, throttlerName);
     }
-    const rows = await this.prisma.$queryRaw<{ hits: number; secondsLeft: number }[]>`
+    // The throttler guard runs before any request context exists; the counters are system data.
+    const rows = await this.prisma.runAsSystem((tx) => tx.$queryRaw<{ hits: number; secondsLeft: number }[]>`
       INSERT INTO "RateLimitBucket" ("key", "hits", "expiresAt")
       VALUES (${key}, 1, now() + ${ttl} * interval '1 millisecond')
       ON CONFLICT ("key") DO UPDATE SET
         "hits" = CASE WHEN "RateLimitBucket"."expiresAt" <= now() THEN 1 ELSE "RateLimitBucket"."hits" + 1 END,
         "expiresAt" = CASE WHEN "RateLimitBucket"."expiresAt" <= now() THEN EXCLUDED."expiresAt"
                            ELSE "RateLimitBucket"."expiresAt" END
-      RETURNING "hits", GREATEST(1, CEIL(EXTRACT(EPOCH FROM ("expiresAt" - now()))))::int AS "secondsLeft"`;
+      RETURNING "hits", GREATEST(1, CEIL(EXTRACT(EPOCH FROM ("expiresAt" - now()))))::int AS "secondsLeft"`);
     const row = rows[0];
     if (!row) throw new Error("Rate-limit upsert returned no row");
     // Keeps the table bounded without a scheduler.
     if (Math.random() < 0.01) {
-      await this.prisma.$executeRaw`DELETE FROM "RateLimitBucket" WHERE "expiresAt" < now()`;
+      await this.prisma.runAsSystem((tx) => tx.$executeRaw`DELETE FROM "RateLimitBucket" WHERE "expiresAt" < now()`);
     }
     const isBlocked = row.hits > limit;
     return {
