@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resetEnvCache } from "../config/env.js";
-import { apiClient, registerUser, startTestApp, type TestApp } from "../test/http.js";
+import { apiClient, registerUser, sessionCookie, startTestApp, type TestApp } from "../test/http.js";
 
 describe("per-session content write limit", () => {
   let t: TestApp;
@@ -29,6 +29,17 @@ describe("per-session content write limit", () => {
     expect(statuses).toEqual([201, 201, 201, 429, 429]);
     expect((await post(other, 0)).status).toBe(201);
     expect((await api("/community/posts", { as: spammer })).status).toBe(200);
+  });
+
+  it("keeps the window when the session token is rotated (limit is per account, not per token)", async () => {
+    const api = apiClient(t);
+    const user = await registerUser(t.baseUrl, "Rotator");
+    const post = (as: { cookie: string }) => api("/community/posts", { as, body: { content: "hello there" } });
+    for (let n = 0; n < 3; n += 1) expect((await post(user)).status).toBe(201);
+    const rotation = await api("/auth/sessions/revoke-others", { as: user, method: "POST" });
+    const fresh = { cookie: sessionCookie(rotation) };
+    expect((await api("/auth/me", { as: fresh })).status).toBe(200);
+    expect((await post(fresh)).status).toBe(429);
   });
 });
 

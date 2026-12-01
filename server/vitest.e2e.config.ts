@@ -1,5 +1,5 @@
 import { defineConfig } from "vitest/config";
-import { resolveTestDatabaseUrl } from "./src/test/test-database.js";
+import { resolveTestRuntimeDatabaseUrl } from "./src/test/test-database.js";
 
 export default defineConfig({
   test: {
@@ -12,7 +12,7 @@ export default defineConfig({
     env: {
       NODE_ENV: "test",
       LOG_LEVEL: "silent",
-      DATABASE_URL: resolveTestDatabaseUrl(),
+      DATABASE_URL: resolveTestRuntimeDatabaseUrl(),
       CORS_ALLOWED_ORIGINS: "http://localhost:8443",
       SWAGGER_ENABLED: "true",
       // The suite creates dozens of accounts from one address, so the per-IP and per-email

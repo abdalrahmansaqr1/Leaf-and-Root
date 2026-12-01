@@ -47,6 +47,7 @@ import {
   sessionCookieName,
 } from "./session-auth.guard.js";
 import { clearSessionCookie, setSessionCookie } from "./session-cookie.js";
+import { RlsExempt } from "../prisma/rls.interceptor.js";
 
 const transportHeader: ApiHeaderOptions = {
   name: "X-Auth-Transport",
@@ -65,6 +66,8 @@ const successSchema: OpenApiSchema = {
 type SessionResult = { user: PublicUser; token: string; expiresAt: Date };
 
 @ApiTags("auth")
+// Register/login create sessions before a user is known, and logout works from the token alone.
+@RlsExempt()
 @Controller("auth")
 export class AuthController {
   constructor(

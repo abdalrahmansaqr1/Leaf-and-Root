@@ -32,9 +32,21 @@ export const ContentWrite = () => SetMetadata(CONTENT_WRITE, true);
 const notAContentWrite = (context: ExecutionContext): boolean =>
   !Reflect.getMetadata(CONTENT_WRITE, context.getHandler());
 
-/** Keyed on the session token hash: the throttler guard runs before SessionAuthGuard resolves the user. */
-const sessionTracker = (prefix: string) => (request: Record<string, any>) =>
-  `${prefix}|${hashSessionToken(extractSessionToken(request as Parameters<typeof extractSessionToken>[0], sessionCookieName()) ?? "")}`;
+/** Maps a session token hash to its user id (unexpired sessions only), or undefined. */
+export type SessionOwnerLookup = (tokenHash: string) => Promise<string | undefined>;
+
+/**
+ * Keyed on the USER behind the session, not the token: tokens rotate (password change, sign out other
+ * devices), and a per-token key would hand a stolen session a fresh window on every rotation. The
+ * throttler guard runs before SessionAuthGuard, so the owner is looked up here; an unknown token
+ * falls back to its hash (the request is rejected with 401 right after anyway).
+ */
+const userTracker = (prefix: string, ownerOf: SessionOwnerLookup) => async (request: Record<string, any>) => {
+  const token = extractSessionToken(request as Parameters<typeof extractSessionToken>[0], sessionCookieName()) ?? "";
+  const tokenHash = hashSessionToken(token);
+  const userId = token ? await ownerOf(tokenHash) : undefined;
+  return userId ? `${prefix}|user|${userId}` : `${prefix}|token|${tokenHash}`;
+};
 
 type TrackedRequest = { ip?: string; headers?: Record<string, string | string[] | undefined>; body?: { email?: unknown } };
 
@@ -55,6 +67,7 @@ function requestEmail(request: TrackedRequest): string {
  */
 export function authThrottlers(
   env: Pick<Env, "AUTH_RATE_LIMIT_IP" | "AUTH_RATE_LIMIT_ACCOUNT" | "WRITE_RATE_LIMIT_PER_MINUTE">,
+  ownerOf: SessionOwnerLookup,
 ): ThrottlerOptions[] {
   const window = minutes(15);
   return [
@@ -63,18 +76,16 @@ export function authThrottlers(
       ttl: minutes(1),
       limit: env.WRITE_RATE_LIMIT_PER_MINUTE,
       skipIf: notAContentWrite,
-      getTracker: sessionTracker("write"),
+      getTracker: userTracker("write", ownerOf),
     },
     { name: "passwordChange", ttl: window, limit: env.AUTH_RATE_LIMIT_IP, skipIf: notAPasswordChange },
     {
-      // Per session, so a stolen session cannot keep guessing by rotating IPs. Keyed on the token hash
-      // because this guard runs before SessionAuthGuard resolves the user.
+      // Per account, so a stolen session cannot keep guessing by rotating IPs or tokens.
       name: "passwordChangeSession",
       ttl: window,
       limit: 5,
       skipIf: notAPasswordChange,
-      getTracker: (request: Record<string, any>) =>
-        `pw|${hashSessionToken(extractSessionToken(request as Parameters<typeof extractSessionToken>[0], sessionCookieName()) ?? "")}`,
+      getTracker: userTracker("pw", ownerOf),
     },
     { name: "authIp", ttl: window, limit: env.AUTH_RATE_LIMIT_IP, skipIf: notAnAuthAttempt },
     {
