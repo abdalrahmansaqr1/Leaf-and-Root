@@ -1,4 +1,5 @@
-import React, { useRef, useState } from "react";
+import { MediaGallery } from "../components/MediaGallery";
+import React, { useState } from "react";
 import { Link } from "react-router";
 import { useSession } from "../auth/SessionProvider";
 import { Button } from "../components/ui/Button";
@@ -18,45 +19,12 @@ import {
   AlertTriangle,
   Radio,
   Layers,
-  Upload,
-  X,
-  CheckCircle2,
 } from "lucide-react";
 
 export const PlantCareAiPage: React.FC = () => {
   const { session } = useSession();
   const [activeTab, setActiveTab] = useState<"identify" | "health" | "care">("identify");
   const [sensorToggle, setSensorToggle] = useState<"sensor" | "manual">("sensor");
-  const uploadInputRef = useRef<HTMLInputElement>(null);
-  const [submissionFile, setSubmissionFile] = useState<File | null>(null);
-  const [submissionPreview, setSubmissionPreview] = useState<string | null>(null);
-  const [uploadState, setUploadState] = useState<"idle" | "sending" | "sent" | "error">("idle");
-  const [uploadMessage, setUploadMessage] = useState("");
-
-  const handlePhotoSelection = (file?: File) => {
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setUploadState("error");
-      setUploadMessage("Please choose an image file.");
-      return;
-    }
-    if (submissionPreview) URL.revokeObjectURL(submissionPreview);
-    setSubmissionFile(file);
-    setSubmissionPreview(URL.createObjectURL(file));
-    setUploadState("idle");
-    setUploadMessage("");
-  };
-
-  // No photo service exists yet (no storage or AI provider is connected), so the photo never leaves
-  // the browser. Wire this to a real, validated API endpoint when one exists.
-  const submitPhotoForReview = () => {
-    if (!submissionFile) return;
-    setUploadState("error");
-    setUploadMessage(
-      "Photo submission is not available yet, so your photo was not uploaded. It stays on this device.",
-    );
-  };
-
   const [plants, setPlants] = useState([
     {
       id: "monstera",
@@ -191,113 +159,19 @@ export const PlantCareAiPage: React.FC = () => {
                 <div>
                   <Badge variant="info">Tool A</Badge>
                   <h3 className="mt-3 text-2xl font-semibold text-forest-950">
-                    Plant Identification
+                    Save a plant photo
                   </h3>
                   <p className="mt-2 text-sm leading-7 text-text-secondary">
-                    Help users explore a possible plant match from a photograph. Compare leaf
-                    margins, venation patterns, and stem growth with verified botanical taxonomy.
+                    Pick a photo, check the preview and confirm to save it to your account.
+                    AI analysis and admin review are unavailable.
                   </p>
                 </div>
-
-                <div className="space-y-2.5">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-forest-700">
-                    The 6-Step Identification Flow
-                  </h4>
-                  <ol className="space-y-2 text-xs text-text-secondary">
-                    <li className="p-3 rounded-lg bg-sand/50 border border-border flex items-start gap-2.5">
-                      <span className="font-bold text-forest-800">1.</span>
-                      <span>Take a plant photograph or upload an image.</span>
-                    </li>
-                    <li className="p-3 rounded-lg bg-sand/50 border border-border flex items-start gap-2.5">
-                      <span className="font-bold text-forest-800">2.</span>
-                      <span>Review the selected image to verify clarity and leaf visibility.</span>
-                    </li>
-                    <li className="p-3 rounded-lg bg-sand/50 border border-border flex items-start gap-2.5">
-                      <span className="font-bold text-forest-800">3.</span>
-                      <span>
-                        Start the identification process against botanical taxonomy records.
-                      </span>
-                    </li>
-                    <li className="p-3 rounded-lg bg-sand/50 border border-border flex items-start gap-2.5">
-                      <span className="font-bold text-forest-800">4.</span>
-                      <span>Review the suggested plant match with scientific classification.</span>
-                    </li>
-                    <li className="p-3 rounded-lg bg-sand/50 border border-border flex items-start gap-2.5">
-                      <span className="font-bold text-forest-800">5.</span>
-                      <span>Explore botanical information and basic care guidance.</span>
-                    </li>
-                    <li className="p-3 rounded-lg bg-sand/50 border border-border flex items-start gap-2.5">
-                      <span className="font-bold text-forest-800">6.</span>
-                      <span>Save the plant to the collection when the feature is available.</span>
-                    </li>
-                  </ol>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <Button to="/plant-care-ai/identify">Explore plant identification</Button>
-                  <input
-                    ref={uploadInputRef}
-                    type="file"
-                    accept="image/*"
-                    className="sr-only"
-                    aria-label="Choose a plant photo to submit"
-                    onChange={(event) => handlePhotoSelection(event.target.files?.[0])}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => uploadInputRef.current?.click()}
-                    icon={Upload}
-                  >
-                    Upload photo
-                  </Button>
-                </div>
-
-                {submissionPreview && (
-                  <div className="surface-card p-4 space-y-3 max-w-md">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="text-sm font-semibold text-forest-950">Review your photo</p>
-                      <button
-                        type="button"
-                        aria-label="Remove selected photo"
-                        className="p-1 rounded hover:bg-sand"
-                        onClick={() => {
-                          URL.revokeObjectURL(submissionPreview);
-                          setSubmissionPreview(null);
-                          setSubmissionFile(null);
-                          setUploadState("idle");
-                          setUploadMessage("");
-                        }}
-                      >
-                        <X className="size-4" />
-                      </button>
-                    </div>
-                    <img
-                      src={submissionPreview}
-                      alt="Selected plant for admin review"
-                      className="w-full max-h-56 object-contain rounded-lg bg-sand/40"
-                    />
-                    <p className="text-xs text-text-secondary">
-                      The photo will be sent for admin review. It will not be sent to the AI.
-                    </p>
-                    <Button
-                      type="button"
-                      onClick={submitPhotoForReview}
-                      disabled={uploadState === "sending"}
-                    >
-                      {uploadState === "sending" ? "Submitting..." : "Confirm and submit"}
-                    </Button>
-                  </div>
+                {session.status === "authenticated" ? (
+                  <MediaGallery key={session.user.id} resource="submissions/me" />
+                ) : (
+                  <Button to="/login">Sign in to upload a photo</Button>
                 )}
-                {uploadMessage && (
-                  <p
-                    className={`text-sm flex items-center gap-2 ${uploadState === "sent" ? "text-forest-700" : "text-text-secondary"}`}
-                    role="status"
-                  >
-                    {uploadState === "sent" && <CheckCircle2 className="size-4" />}
-                    {uploadMessage}
-                  </p>
-                )}
+                <Link className="underline" to="/plant-care-ai/identify">Explore sample plant profiles</Link>
               </div>
 
               {/* Illustrative Result Preview */}
@@ -306,7 +180,7 @@ export const PlantCareAiPage: React.FC = () => {
                   <span className="text-xs font-semibold text-text-subtle uppercase tracking-wider">
                     Identification Preview
                   </span>
-                  <Badge variant="neutral">Illustrative result</Badge>
+                  <Badge variant="neutral">Sample only · no AI analysis</Badge>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">

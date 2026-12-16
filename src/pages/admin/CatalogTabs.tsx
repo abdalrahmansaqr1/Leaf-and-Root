@@ -1,3 +1,4 @@
+import { MediaGallery } from "../../components/MediaGallery";
 import React, { useState } from "react";
 import { Pencil, Plus, Power, Trash2 } from "lucide-react";
 import { api, formatMoney, query } from "../../lib/api";
@@ -72,8 +73,8 @@ export function ProductsTab() {
           product={editing === "new" ? null : editing}
           categories={categories.data?.categories ?? []}
           onClose={() => setEditing(null)}
-          onSaved={(text) => {
-            setEditing(null);
+          onSaved={(text, created) => {
+            setEditing(created ?? null);
             action.setNotice({ kind: "ok", text });
             products.reload();
           }}
@@ -184,7 +185,7 @@ function ProductForm({
   product: Product | null;
   categories: Category[];
   onClose: () => void;
-  onSaved: (text: string) => void;
+  onSaved: (text: string, created?: Product) => void;
 }) {
   const [name, setName] = useState(product?.name ?? "");
   const [description, setDescription] = useState(product?.description ?? "");
@@ -207,20 +208,22 @@ function ProductForm({
       categoryId: categoryId || null,
       isActive,
     };
+    let created: Product | undefined;
     const ok = await action.run(
       () =>
         product
           ? api(`/admin/products/${product.id}`, { method: "PATCH", body })
-          : api("/admin/products", { body }),
+          : api<{ product: Product }>("/admin/products", { body }).then(result => { created = result.product; }),
       "",
       { UNKNOWN_CATEGORY: "That category no longer exists. Reload the page and pick another." },
     );
-    if (ok) onSaved(product ? `Saved “${body.name}”.` : `Created “${body.name}”.`);
+    if (ok) onSaved(product ? `Saved “${body.name}”.` : `Created “${body.name}”. You can add photos now.`, created);
   };
 
   return (
     <form onSubmit={submit} className={panelClass} aria-label={product ? `Edit ${product.name}` : "New product"}>
       <h3 className="text-base font-semibold text-forest-950">{product ? `Edit “${product.name}”` : "New product"}</h3>
+      {product ? <MediaGallery key={product.id} resource={"products/" + product.id} /> : <p>Save the product to add photos.</p>}
       <fieldset disabled={action.busy} className="grid gap-4 sm:grid-cols-2">
         <Field label="Name">
           <input className={inputClass} required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />

@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, LoadMore, LoadingState, inputClass, usePagedLis
 
 type Category = { id: string; name: string };
 type Product = {
+  images?: {id:string}[];
   id: string;
   name: string;
   description: string | null;
@@ -160,7 +161,8 @@ export const MarketplacePage: React.FC = () => {
                 const note = feedback[product.id];
                 return (
                   <li key={product.id} className="surface-card flex flex-col overflow-hidden">
-                    <div className="flex aspect-[4/3] items-center justify-center bg-forest-100 text-forest-400">
+                    <div className="relative flex aspect-[4/3] items-center justify-center bg-forest-100 text-forest-400">
+                      {product.images?.[0] && <img key={product.images[0].id} src={"/api/v1/media/shop/"+product.images[0].id} alt={product.name} loading="lazy" className="absolute inset-0 size-full object-cover" onError={e=>{e.currentTarget.hidden=true}}/>}
                       <Sprout className="size-10" strokeWidth={1.4} aria-hidden={true} />
                     </div>
                     <div className="flex flex-1 flex-col gap-3 p-5">

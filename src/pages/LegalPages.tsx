@@ -13,7 +13,7 @@ export const LegalPage: React.FC<{ kind: "help" | "privacy" | "terms" }> = ({ ki
       sections: [
         {
           heading: "How does plant identification work?",
-          text: "Upload a clear photo of mature foliage or stem structure. The system compares visible characteristics against botanical reference datasets to suggest likely species matches.",
+          text: "You can store photos privately. Identification examples are illustrative. AI analysis is unavailable.",
         },
         {
           heading: "Do I need a smart sensor to use Leaf & Root?",
@@ -33,7 +33,7 @@ export const LegalPage: React.FC<{ kind: "help" | "privacy" | "terms" }> = ({ ki
       sections: [
         {
           heading: "Data Collection Principles",
-          text: "We only collect information necessary to maintain your plant profiles and deliver care notifications. Plant photographs remain associated only with your account.",
+          text: "We only collect information necessary to maintain your plant profiles and deliver care notifications. Your plant photos and submissions are private. Removing a photo revokes access immediately. Stored copies may remain until manual cleanup.",
         },
         {
           heading: "No Telemetry Sale",
