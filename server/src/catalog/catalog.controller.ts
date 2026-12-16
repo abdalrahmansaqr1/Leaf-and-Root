@@ -1,3 +1,4 @@
+import { imagesSchema } from "../media/metadata.js";
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from "@nestjs/common";
 import {
   ApiBody,
@@ -43,6 +44,7 @@ const categorySchema = objectSchema({
   updatedAt: dateProp,
 });
 const productFields = {
+  images: imagesSchema,
   id: uuidProp,
   name: { type: "string" },
   description: nullableString,

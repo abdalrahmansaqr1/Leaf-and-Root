@@ -1,3 +1,5 @@
+import { MediaController, MediaGuard, ShopImages } from "./media/media.controller.js";
+import { AdminGuard } from "./auth/admin.guard.js";
 import { Module } from "@nestjs/common";
 import { APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
 import { minutes, ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
@@ -61,8 +63,9 @@ import { UsersModule } from "./users/users.module.js";
     AuditModule,
     IntegrationsModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, ShopImages, MediaController],
   providers: [
+    AdminGuard, MediaGuard,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_INTERCEPTOR, useClass: RlsInterceptor },
   ],
