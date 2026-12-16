@@ -1,5 +1,13 @@
 # Progress log and session handoffs
 
+## Media release update
+
+Base development 3911300, upstream main f2e7225. Implemented media locally. pnpm check passed with 100 unit tests. PostgreSQL 17 passed 329 tests, followed by 70 targeted retests after Swagger updates. Fresh migrations and schema diff passed. Local Chromium at 390 px uploaded three kinds and decoded the saved images after reload and in the shop. An interrupted multipart request left no attachment. The inventory reported zero missing references. Local smoke passed with its optional admin block skipped. Docker PostgreSQL worked. Full API Docker build could not download pnpm, and fallback images could not start within disk capacity.
+
+The old demo returned 200 for web and health. Synthetic register/login succeeded, regular admin access returned 403 and media returned 404 even after login. Read-only Neon inspection found no Media table. No production migration or deployment. GitHub push preflight returned 403. No CI or PR for this change. Vercel project access and private Blob activation remain pending. See the release gate in DEPLOYMENT.md. Windows and Dart examples have not been executed on their target platforms.
+
+## Earlier findings
+
 Canonical record of what each session did, the evidence, the Git state, and what the next session
 should do. (The file name is historical; it covers all sessions so far.) Topic documents hold the
 details: [architecture](architecture.md), [API contracts](api-contracts.md),

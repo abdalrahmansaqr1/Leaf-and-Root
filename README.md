@@ -4,21 +4,18 @@ Leaf & Root is a graduation-project web app for plant care: identify a plant, ge
 keep routines, and browse a community and a small marketplace. This repository holds the React
 frontend and the NestJS backend.
 
-> **Status (2026-12-01, Cairo):** the frontend is mostly a static prototype. The backend implements
-> accounts (incl. session management and password change), provisional plant management (incl. reversible
-> soft delete), manual care tasks with history, minimal admin authorization with an append-only audit trail,
-> a catalogue, blogs, community posts/comments/likes, a cart, orders **without payment**, and in-app
-> notifications. **AI analysis, chatbot and IoT monitoring are not available** (the API answers an explicit
-> `503 *_NOT_CONFIGURED`), there are no plant-care reminders, and **no frontend screen uses any API beyond
-> login/sign-up**. The public frontend currently serves the prototype. A live API and database are pending
-> provider setup. See [DEPLOYMENT.md](DEPLOYMENT.md).
+## Media release
+
+[Windows setup and safe updates](LOCAL-SETUP.md) · [REST and Flutter](server/docs/media.md) · [Deployment gate](DEPLOYMENT.md#media-release-gate)
+
+This checkout supports product galleries, private plant photos and saved private submissions. The app uses cookie sessions and the API also accepts bearer sessions. Local development stores files outside the web root. Live uploads require the migration and private Blob activation. AI analysis, human review and IoT remain unavailable. Check the session handoff for verification scope.
 
 ## What exists today
 
 | Area | State | Details |
 |---|---|---|
 | Frontend (`src/`) | Prototype, mostly static | Home, About, Plant Care & AI (+ identify/health/care/monitoring), Marketplace, Community, Blogs, Help/Privacy/Terms. Content comes from static data in `src/data/siteData.ts`. |
-| Frontend ↔ backend | Login and sign-up only | `src/pages/AuthPages.tsx` calls `POST /api/v1/auth/login` and `/register`. The UI has no logout, profile or session-aware screens. `PlantCareAiPage.tsx` calls `POST /api/photo-submissions`, which **does not exist** on the backend. |
+| Frontend ↔ backend | Connected | Accounts, admin, marketplace, plant care and media via /api/v1 |
 | Backend (`server/`) | See module status below | NestJS 12, Prisma 7, PostgreSQL 17, REST under `/api/v1`, Swagger at `/api/docs`. |
 | CI and delivery | Fork validation at `c3fb7ab` [passed](https://github.com/abdalrahmansaqr1/Leaf-and-Root/actions/runs/46584933164) (91 unit, 306 integration). Upstream PR #1 delivered Waves A–E. [Upstream PR #2](https://github.com/yasminekamel219-maker/Leaf-and-Root/pull/2) carries Waves 1–7 for maintainer review. | [Latest fork CI](https://github.com/abdalrahmansaqr1/Leaf-and-Root/actions/workflows/ci.yml?query=branch%3Adevelopment) · [CI details](server/docs/architecture.md#ci-github-actions) |
 
@@ -42,7 +39,7 @@ frontend and the NestJS backend.
 | Cart and orders (+ admin order management) | **Implemented without payment/shipping** – provisional status transitions |
 | In-app notifications (order and comment events) | **Implemented**; no email/push, no reminders |
 | Care-task recurrence and watering reminders | Pending scheduling and notification rules (PM-3, PM-7, N-2) |
-| Photo submission, AI analysis, chatbot | Blocked: no provider contract (D12, D14, AI-1) |
+| Photo submissions | Saved privately. AI and chatbot unavailable |
 | IoT / sensors | Blocked: no device protocol or sample payloads (D14, IOT-1) |
 | Email verification, password reset, OAuth, full RBAC | Pending decisions |
 

@@ -310,8 +310,7 @@ No provider or device is connected; see [ai-iot-integration-contracts.md](ai-iot
 | `POST /plant-analyses` | user | always `503 PLANT_ANALYSIS_NOT_CONFIGURED`; nothing stored, no prediction |
 | `POST /chatbot/messages` | user | validates `{ message (1–2000), plantId? }` (422 otherwise), then `503 CHATBOT_NOT_CONFIGURED`; nothing stored, no reply |
 
-There is no IoT route. The frontend's `POST /api/photo-submissions` (a moderated photo-gallery upload, not AI
-analysis) still does not exist: it needs a free durable image store and a moderation policy (D12).
+There is no IoT route. [Media contract, HTTP and Dart examples](media.md) cover POST and GET /media/{kind}/{resource}, GET and DELETE of individual images, PATCH primary and GET /media/shop/{id}. Product responses include an images array.
 
 ## Compatibility notes for clients
 
@@ -319,4 +318,3 @@ analysis) still does not exist: it needs a free durable image store and a modera
 - Cross-origin browsers need their origin in `CORS_ALLOWED_ORIGINS` and `credentials: "include"`.
 - Mobile: store the bearer token in the OS secure store; send `X-Auth-Transport: bearer` only on register/login.
 - The legacy unversioned `/api/auth/*` routes no longer exist (the only in-repo caller, `AuthPages.tsx`, was updated).
-- Not yet in the API: `/api/photo-submissions` (called by `PlantCareAiPage.tsx`; still prototype-only).

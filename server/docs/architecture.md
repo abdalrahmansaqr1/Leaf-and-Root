@@ -208,7 +208,7 @@ are open questions for the product owner, not requirements.
 
 | Capability | What the repository shows | Open decisions |
 |---|---|---|
-| Photo submission / AI analysis | The frontend (`PlantCareAiPage.tsx`) posts multipart form data to `/api/photo-submissions`; no such route exists on the API | AI provider/model service, sync vs async, photo storage and size/type limits, privacy, moderation, cost and rate limits (D12, D14) |
+| Photo storage | Owner galleries, admin product images and private submissions via [media](media.md) | AI and moderation remain separate decisions |
 | Chatbot | Not present in the repository. Conversation/message storage was considered in Wave E and **not built**: without a provider, answer policy and retention rule it would only store user questions with no answers | Provider/model, safety and plant-advice disclaimer policy, conversation retention, whether history is per user or per plant (D14, AI-1) |
 | IoT / sensors | Frontend copy and sample data describe optional sensor readings; no backend code | Protocol, device authentication (devices are not users and must not reuse user sessions), device-to-plant mapping, reading storage and retention (D14, PM-8) |
 
@@ -234,3 +234,7 @@ Render Free Docker service → Neon Free PostgreSQL) and the full procedure are 
 - **Database**: PostgreSQL 17 is what was tested; backups, connection limits and credentials management are open.
 - **Hashing cost**: about 64 MiB of memory per concurrent password hash; size the host accordingly.
 - **Logs** go to stdout as JSON (pino) with sensitive fields redacted; health probe: `GET /api/v1/health`.
+
+### Media lifecycle
+
+Each Media row has an owner and either a product, a plant, or neither for a standalone submission. Public classification is derived from a linked active product on every request. Storage remains private. The request transaction and MediaBudget row lock serialize gallery changes including the first primary. Sharp normalizes to WebP. Only verified bytes get metadata. A partial unique index protects the primary. Blob storage cannot participate in a database rollback. See the [reconciliation procedure](../../DEPLOYMENT.md#retention-and-recovery). This design trades write throughput for simplicity at demo scale.
