@@ -54,7 +54,7 @@ sample `PlantSpecimen` fields and values (`src/types/index.ts`, `src/data/siteDa
 | Community | Out of scope (D13) |
 | Notifications and reminders | Out of scope (D16, PM-7) |
 | Care scheduling and history | Undefined in requirements (PM-3, PM-4) |
-| Plant photo storage and moderation | Undefined in requirements (PM-5, D12) |
+| Plant photos and submissions | Implemented in MediaGallery and MediaController. Moderation pending. |
 | Species catalogue | Undefined in requirements (PM-2) |
 | Deletion retention | Undefined in requirements (PM-6, D7). Until decided, `Plant.userId` is `ON DELETE RESTRICT` and there is no delete endpoint |
 
@@ -111,3 +111,9 @@ database and on a fresh database with all 10 migrations, drift check empty, prod
 Closure evidence on 2026-12-01 (Cairo): [fork CI](https://github.com/abdalrahmansaqr1/Leaf-and-Root/actions/runs/46584933164)
 at `c3fb7ab` passed 91 unit / 306 integration tests. The local production image passed 37 smoke checks on
 fresh PostgreSQL 17 with 10 applied migrations. Public API and database acceptance checks are pending.
+
+## Media acceptance
+
+- Product galleries, primary, inactive visibility and admin permissions — CatalogTabs, MarketplacePage, catalog.service and media.e2e-spec.
+- Private plant photos, restore and submissions — PlantsTab, PlantCareAiPage and media.e2e-spec.
+- Format, size, metadata and storage controls — storage.spec and media.e2e-spec. AI and IoT have no new provider.

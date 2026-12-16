@@ -39,8 +39,7 @@ Proposed response from the AI service (to be confirmed):
 Backend plan once confirmed: validate the upload (type by magic bytes, size), forward it to the service with a
 timeout, persist only the result and model version against the user (and optionally a plant), show a clear
 "AI estimate, not professional advice" disclaimer, and **never** return a result the model did not produce.
-Durable image storage is **not** planned: Render's free filesystem is ephemeral and paid object storage is
-excluded. If images must be kept, the team must first name a free durable store.
+[Media storage](media.md) is separate from analysis. Saved photos are never forwarded to a model.
 
 ## 2. Chatbot (FR-U17–FR-U19)
 

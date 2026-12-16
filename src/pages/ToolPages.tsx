@@ -22,8 +22,6 @@ import {
 /* --- 1. IDENTIFY SUBPAGE --- */
 export const IdentifySubpage: React.FC = () => {
   const [selectedPlantIdx, setSelectedPlantIdx] = useState(0);
-  const [analyzing, setAnalyzing] = useState(false);
-  const [saved, setSaved] = useState(false);
 
   const samples = [
     {
@@ -59,9 +57,6 @@ export const IdentifySubpage: React.FC = () => {
 
   const handleSelect = (idx: number) => {
     setSelectedPlantIdx(idx);
-    setAnalyzing(true);
-    setSaved(false);
-    setTimeout(() => setAnalyzing(false), 500);
   };
 
   return (
@@ -77,15 +72,15 @@ export const IdentifySubpage: React.FC = () => {
           </Link>
           <SectionHeading
             eyebrow="Botanical identification"
-            title="Explore a plant match from a photograph."
-            description="Inspect leaf geometry, margin serration, and growth node patterns matched against botanical taxonomy records."
+            title="Explore sample plant profiles."
+            description="These examples are prewritten. AI identification is unavailable."
           />
         </div>
 
         <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
           <div className="lg:col-span-5 space-y-6">
             <h3 className="font-semibold text-forest-950 text-sm">
-              Select a sample specimen photo to test:
+              Choose a sample specimen:
             </h3>
             <div className="grid grid-cols-3 gap-3">
               {samples.map((s, idx) => (
@@ -108,26 +103,18 @@ export const IdentifySubpage: React.FC = () => {
             </div>
 
             <div className="surface-card p-5 space-y-2 text-xs text-text-secondary">
-              <h4 className="font-bold text-forest-950">How image analysis works:</h4>
+              <h4 className="font-bold text-forest-950">What to look for</h4>
               <p>
-                The identifier examines leaf shape, venation, and stem node formation against
-                taxonomic plant datasets to return high-probability species matches.
+                Compare leaf shapes, veins and stem nodes with a reliable botanical guide.
               </p>
             </div>
           </div>
 
           <div className="lg:col-span-7">
-            {analyzing ? (
-              <div className="surface-card p-12 text-center text-xs text-text-secondary">
-                <p className="font-semibold text-forest-950">
-                  Analyzing foliage characteristics...
-                </p>
-              </div>
-            ) : (
               <div className="surface-card p-8 space-y-6">
                 <div className="flex items-center justify-between pb-4 border-b border-divider">
                   <div>
-                    <Badge variant="info">High match candidate</Badge>
+                    <Badge variant="info">Example species</Badge>
                     <h4 className="text-2xl font-semibold text-forest-950 mt-2">{current.name}</h4>
                     <p className="text-xs text-text-subtle italic">
                       {current.scientific} &bull; Family: {current.family}
@@ -161,17 +148,9 @@ export const IdentifySubpage: React.FC = () => {
                 </div>
 
                 <div className="flex justify-end pt-2">
-                  <Button
-                    onClick={() => {
-                      setSaved(true);
-                      setTimeout(() => setSaved(false), 2000);
-                    }}
-                  >
-                    {saved ? "Saved to Collection!" : "Save Plant Profile"}
-                  </Button>
+                  <Button to="/account?tab=plants">Manage my plants</Button>
                 </div>
               </div>
-            )}
           </div>
         </div>
       </div>

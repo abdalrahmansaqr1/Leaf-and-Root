@@ -1,3 +1,4 @@
+import { MediaGallery } from "../../components/MediaGallery";
 import React, { useId, useState } from "react";
 import { ChevronDown, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { api, errorMessage, formatDate, query } from "../../lib/api";
@@ -177,6 +178,7 @@ function PlantRow({ plant, onChanged }: { plant: Plant; onChanged: () => void })
           )}
           {plant.notes && <p className="whitespace-pre-line break-words text-sm text-text-secondary">{plant.notes}</p>}
           <p className="text-xs text-text-subtle">Added {formatDate(plant.createdAt)}</p>
+          <MediaGallery resource={"plants/"+plant.id}/>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button

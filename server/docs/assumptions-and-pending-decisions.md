@@ -1,5 +1,11 @@
 # Assumptions and pending decisions
 
+## Media release update
+
+The operational defaults are five photos, 3 MiB input, private saved submissions and manual cleanup. Confirm retention and consent before adding reviewers or external inference. Verify project ownership, Hobby eligibility and no-card setup. AI, chatbot and IoT contracts are still pending.
+
+## Earlier findings
+
 No SRS/PRD exists in the repository (see the assessment), so requirements are classified explicitly.
 
 ## A. Confirmed requirements

@@ -194,4 +194,25 @@ IP isolation with two networks, such as Wi-Fi and a phone hotspot, before changi
 | Logged in but the next request is `401` | Calling `*.onrender.com` directly from the browser instead of the same-origin `/api` rewrite, so the cookie belongs to another site |
 | `429` for everyone after a few logins | `TRUST_PROXY` left at `0` behind proxies (all users share one IP) |
 | Prisma error about prepared statements or migrations hanging | Migrations run with the pooled URL; use the **direct** URL for `db:deploy` |
-| Photo upload / AI / chatbot does not work | Not implemented: see `server/docs/ai-iot-integration-contracts.md` |
+| Upload failure | See the media release gate below. AI and chatbot remain unavailable. |
+
+## Media release gate
+
+The existing demo uses Vercel and Neon. Older Render instructions above are historical for this deployment. The connected Vercel team did not expose either demo by name. No environment changes or live migrations were made.
+
+1. Connect the Vercel account/team owning leaf-and-root-api-demo and leaf-and-root-web-demo with project, production deployment, environment and storage access. Confirm both aliases and current deployment SHAs. Check the Hobby terms and remaining shared usage in that account. Stop if a card, trial, upgrade or paid overage is required.
+2. In Storage create a dedicated **private** Blob store on Hobby close to the API region. Connect only the API project to it, production scope. Confirm the injected BLOB_READ_WRITE_TOKEN and set MEDIA_DRIVER=blob. Never place them in VITE_* or Flutter. Keep previews and tests separate. Verify the API uses the runtime role, TLS, secure cookies, existing trusted origins and proxy settings. Vercel functions have a [4.5 MB payload limit](https://vercel.com/docs/functions/limitations). The API accepts 3 MiB per file.
+3. Back up the intended Neon database and confirm the migration ledger through 20261203040000_rls_all_tables. From a protected release shell with the **direct owner** URL scoped to the migration process, inspect pnpm -C server exec prisma migrate status. Review any unexpected pending migration and stop on drift. Run pnpm -C server db:deploy once only after validating the target and release. Verify Media and MediaBudget have forced RLS, the budget row exists, runtime is neither superuser nor BYPASSRLS, and application queries work under leaf_root_runtime. Keep owner credentials out of Vercel runtime.
+4. Deploy the tested commit to the API first. Verify the actual SHA via deployment metadata, health and a synthetic upload, download, denial to another account and deletion. Confirm private Blob access. Deploy the web project at the same SHA with same-origin /api/* forwarded to the API before the SPA fallback. Check /#/marketplace, /#/admin?tab=products, /#/account?tab=plants and /#/plant-care-ai on mobile after reload. If release checks fail, restore previous deployment aliases and retain the additive schema and objects.
+
+### Provider decision
+
+- [Vercel Blob Hobby](https://vercel.com/docs/vercel-blob/usage-and-pricing) advertises 1 GB-month, 10,000 simple operations, 2,000 advanced operations and 10 GB transfer. Access stops at limits without additional charges. This is the implemented candidate, conditional on actual eligibility and no-card activation.
+- [Cloudinary](https://cloudinary.com/pricing) advertises no card on Free with shared credits across storage, transfer and transformations. Authenticated delivery and credit accounting would require separate integration.
+- [Supabase](https://supabase.com/pricing) lists 1 GB file storage on Free. A separate project, private bucket and service credentials would be required. Neither alternative was activated or verified for this account.
+
+Application caps are five images per gallery and 800,000,000 normalized bytes or 1,500 successful uploads cumulatively across the database. Deletes do not refund counters. These conservative caps do not track transfer, failed writes, provider retries or other projects. Monitor all provider meters. Do not reset counters automatically.
+
+### Retention and recovery
+
+Keys are unique and private. Removing or replacing an image or deleting a product revokes access by removing metadata. Soft-deleting a plant retains its rows for restore. Aborted writes and old versions may leave private objects. There is no automated purge. With matching database and dedicated storage credentials run node server/scripts/media-inventory.mjs from the root. It lists unreferenced objects older than seven days and counts missing objects without deleting anything. Protect output. Before manual cleanup pause writes, confirm the store belongs only to this database, recheck references including deleted plants and backups, and obtain retention clearance. A missing object requires restoring the matching storage backup.

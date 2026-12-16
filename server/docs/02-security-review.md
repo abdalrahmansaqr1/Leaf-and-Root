@@ -1,5 +1,11 @@
 # Security review — authentication (session 1 follow-up)
 
+## Media release update
+
+Only authenticated gallery writes pass the existing session, CSRF and content-write controls. Product management rechecks ADMIN. Personal queries require ownership plus RLS. Shop reads require active products. Inputs have raster magic, decoder, MIME, pixel, animation and size checks. Outputs omit keys and embedded metadata. Tests exercised cookie, bearer, CSRF, expiry, throttling and cross-user isolation with PostgreSQL 17. Residual risks include authenticated exhaustion of shared quotas, a global write lock during storage I/O, retained private objects and unverified production settings. No malware scanner or human moderation is claimed.
+
+## Earlier findings
+
 Scope: password hashing, account enumeration, authentication rate limits, cookie/CORS behaviour.
 Method: code review plus tests that actually ran (results in the handoff). Sources the review could
 **not** use: the original SRS/DFD documents are not in the repository and were **not** reviewed.

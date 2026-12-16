@@ -1,3 +1,4 @@
+import { imageList } from "../media/metadata.js";
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
 import { type AuditEvent, AuditService } from "../audit/audit.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
@@ -14,6 +15,7 @@ import type {
 
 const categorySelect = { id: true, name: true, description: true, createdAt: true, updatedAt: true } as const;
 const productSelect = {
+  images: imageList,
   id: true,
   name: true,
   description: true,

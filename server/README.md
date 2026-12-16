@@ -2,12 +2,7 @@
 
 NestJS 12 · Prisma 7 · PostgreSQL 17 · REST under `/api/v1` · OpenAPI at `/api/docs`.
 
-This is the backend for Leaf & Root. **Implemented today:** health check, authentication (register,
-login, logout, current user), the user's profile name, and an **initial, provisional Plant Management
-subset** (create, list, view, update the user's own plants). Plant **deletion is not implemented** (its
-semantics are not approved, PM-6). Everything else (care tasks, photos, AI, IoT, notifications,
-marketplace, community) is **not implemented**; see the status table in the
-[root README](../README.md#module-status).
+The API includes cookie and bearer sessions, personal plants with reversible deletion, care tasks, admin, catalog, community, orders, notifications and media. See [media endpoints and Flutter](docs/media.md), [Windows setup](../LOCAL-SETUP.md) and the [production release gate](../DEPLOYMENT.md#media-release-gate). Use MEDIA_DRIVER=local with MEDIA_DIR outside the repository or let it default to .leaf-media under the OS home directory. Production requires a private Blob store. Tests use an isolated temporary directory.
 
 > The original brief suggested a `backend/` folder. The repository already had a wired-up `server/`
 > app, so it was extended instead ([why](docs/01-repository-assessment.md)).
